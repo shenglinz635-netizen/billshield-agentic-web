@@ -658,7 +658,8 @@ select {
   margin-top: 10px;
 }
 
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 420px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 460px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] > .ns-chat { min-height: 0; height: 100%; }
 #agent-app .ns-chat { background: var(--ns-bg); }
 #agent-app input[type="checkbox"],
 #agent-app input[type="radio"] { width: auto; }

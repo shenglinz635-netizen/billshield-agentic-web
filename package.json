@@ -12,5 +12,8 @@
     "test:desk": "node --test \"billshield-desk/tests/*.test.mjs\"",
     "test": "npm run check:core && npm run test:core && npm run test:oracle && npm run test:desk"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
 }
