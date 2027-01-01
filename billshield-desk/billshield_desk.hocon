@@ -23,7 +23,7 @@
     },
 
     "link_labels": {
-        "http://localhost:8081/feebench_oracle": "FeeBench Oracle"
+        "https://feebench-oracle-shenglin.pages.dev/feebench_oracle": "FeeBench Oracle"
     },
 
     "commondefs": {
@@ -111,7 +111,7 @@ How to work:
                 "website_add_bill_line",
                 "website_update_bill_context",
                 "dispute_sealer",
-                "http://localhost:8081/feebench_oracle"
+                "https://feebench-oracle-shenglin.pages.dev/feebench_oracle"
             ]
         },
         {
