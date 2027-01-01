@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "billshield_desk",
+      "front_man": "billshield_concierge",
+      "aliases": [
+        "billshield_desk",
+        "billshield_concierge"
+      ],
+      "url": "billshield_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

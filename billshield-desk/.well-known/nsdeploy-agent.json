@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "billshield_desk",
+  "front_man": "billshield_concierge",
+  "available": false,
+  "reason": "This is a static browser-native bundle; peer sites invoke read-only anonymized audit actions via the CORS-enabled action bridge."
+}

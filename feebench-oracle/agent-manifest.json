@@ -1,0 +1,85 @@
+{
+  "brand": "FeeBench Oracle",
+  "networks": [
+    {
+      "name": "feebench_oracle",
+      "front_man": "feebench_oracle_assistant",
+      "hocon": "./feebench_oracle.network.json",
+      "description": "Look up 160+ CMS Medicare CPT/HCPCS rates with 50-state GPCI calibration, check 30 CMS NCCI bundling edits, cite federal & state medical billing laws, and verify BillShield SHA-256 receipts.",
+      "tags": [
+        "agentified-website",
+        "healthcare-transparency",
+        "cms-benchmarks",
+        "public-oracle"
+      ],
+      "sample_queries": [
+        "What are the California (CA) GPCI-adjusted CMS Medicare benchmarks for CPT 43239, 72148, and A0427?",
+        "Can a hospital bill CPT 43239 and 43235 together on the same day?",
+        "What medical debt and charity-care protections apply in California (CA) and New York (NY)?",
+        "Filter the benchmark table on this page to Radiology codes.",
+        "Can you contact my insurance company to file a formal appeal?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Public read-only oracle; calls no external peers. Shares six public read-only verification actions with every origin via its action bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "feebench_oracle",
+    "front_man": "feebench_oracle_assistant",
+    "available": false,
+    "reason": "This is a static bundle; peer sites invoke read-only verification tools directly through the CORS-enabled action bridge."
+  },
+  "theme": {
+    "primary": "#0f4c5c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "feebench_oracle",
+        "front_man": "feebench_oracle_assistant",
+        "aliases": [
+          "feebench_oracle",
+          "feebench_oracle_assistant"
+        ],
+        "url": "feebench_oracle"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_oracle_catalog",
+      "lookup_cpt_benchmark",
+      "check_ncci_pairs",
+      "check_federal_protections",
+      "check_state_protections",
+      "verify_receipt_json",
+      "set_explorer_filter"
+    ]
+  }
+}

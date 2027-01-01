@@ -1,0 +1,21 @@
+{
+  "name": "billshield-core",
+  "version": "1.0.0",
+  "description": "Zero-dependency browser & Node ESM engine for deterministic medical bill CPT duplicate detection, CMS NCCI unbundling checks, Medicare benchmark markup ratios, HHS FPL / IRS 501(r) charity care screening, PII egress redaction, and Web Crypto SHA-256 audit receipts.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "keywords": [
+    "open-agentic-web",
+    "medical-billing",
+    "cpt",
+    "ncci",
+    "no-surprises-act",
+    "501r",
+    "privacy",
+    "deterministic-audit"
+  ],
+  "license": "MIT"
+}

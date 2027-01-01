@@ -1,0 +1,24 @@
+{
+  "name": "BillShield Desk",
+  "description": "Privacy-first Open Agentic Web medical bill auditor running 100% in the visitor's browser: detects duplicate CPT charges, CMS NCCI unbundling, Medicare markups, No Surprises Act protections, and IRS 501(r) charity care while keeping patient PII strictly browser-local.",
+  "version": "1.1.0",
+  "protocol": "open-agentic-web-mvp-0.3",
+  "capabilities": {
+    "streaming": false,
+    "browserNative": true,
+    "crossOriginActionBridge": true,
+    "denyByDefaultSlyData": true
+  },
+  "skills": [
+    {
+      "id": "run_bill_audit",
+      "name": "Deterministic Anonymized Medical Bill Audit",
+      "description": "Checks anonymized CPT/HCPCS line items for duplicates, NCCI edits, and Medicare markup ratios."
+    },
+    {
+      "id": "get_bill_state",
+      "name": "BillShield Public Capabilities & Catalog",
+      "description": "Returns supported CPT codes, sample bill schemas, and privacy guarantees without exposing visitor bills."
+    }
+  ]
+}

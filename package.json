@@ -1,0 +1,16 @@
+{
+  "name": "billshield-agentic-web",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BillShield Desk + FeeBench Oracle — Privacy-first Open Agentic Web medical bill auditor & public 160+ CMS/GPCI/NCCI/State-Law verification peer (MVP Profile 0.3).",
+  "scripts": {
+    "sync:core": "node scripts/sync_core.mjs",
+    "check:core": "node scripts/sync_core.mjs --check",
+    "test:core": "node --test \"packages/billshield-core/*.test.mjs\"",
+    "test:oracle": "node --test \"feebench-oracle/tests/*.test.mjs\"",
+    "test:desk": "node --test \"billshield-desk/tests/*.test.mjs\"",
+    "test": "npm run check:core && npm run test:core && npm run test:oracle && npm run test:desk"
+  },
+  "license": "MIT"
+}

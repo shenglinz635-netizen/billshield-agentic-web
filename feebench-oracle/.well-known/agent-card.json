@@ -1,0 +1,33 @@
+{
+  "name": "FeeBench Oracle",
+  "description": "Independent public Open Agentic Web oracle providing 160+ CMS Medicare CPT/HCPCS benchmarks with 50-state GPCI calibration, 30 CMS NCCI Procedure-to-Procedure bundling edits, federal & 15-state medical-debt/charity-care statutes, and independent second-origin SHA-256 receipt verification.",
+  "version": "1.1.0",
+  "protocol": "open-agentic-web-mvp-0.3",
+  "capabilities": {
+    "streaming": false,
+    "browserNative": true,
+    "crossOriginActionBridge": true
+  },
+  "skills": [
+    {
+      "id": "lookup_cpt_benchmark",
+      "name": "CMS Medicare CPT/HCPCS & State GPCI Lookup",
+      "description": "Returns national and state GPCI-adjusted CMS Medicare benchmarks for 160+ CPT/HCPCS codes."
+    },
+    {
+      "id": "check_ncci_pairs",
+      "name": "30-Rule CMS NCCI Bundling Edit Check",
+      "description": "Detects same-day Column 1 / Column 2 unbundling conflicts."
+    },
+    {
+      "id": "check_state_protections",
+      "name": "State GPCI, Charity-Care & Credit-Reporting-Ban Lookup",
+      "description": "Returns state GPCI multipliers and medical-debt / surprise-billing statutory citations."
+    },
+    {
+      "id": "verify_receipt_json",
+      "name": "Second-Origin SHA-256 Receipt Verifier",
+      "description": "Verifies exported BillShield dispute-packet.json receipts fail-closed on 1-byte tamper."
+    }
+  ]
+}

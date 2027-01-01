@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BillShield Desk — Privacy-First Open Agentic Medical Bill Auditor</title>
+  <link rel="agent-manifest" href="./agent-manifest.json">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./site.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <span class="eyebrow">Open Agentic Web MVP 0.3 · Zero-Server Privacy Architecture</span>
+        <h1>BillShield Desk</h1>
+        <p class="hero-subtitle">Audit itemized hospital bills privately in your browser. Name, MRN, and raw household income never touch a server or an LLM tool — deterministic code catches duplicates &amp; markups locally, then asks <a id="link-feebench-oracle" href="http://localhost:8081/" class="hero-link">FeeBench Oracle</a> (Origin B) for 160+ extended CPT rates, 50-state CMS GPCI calibration, and state medical-debt laws only after your Consent Card.</p>
+      </div>
+      <div class="hero-controls">
+        <label for="sample-bill-select" class="sample-label">Load realistic demo hospital bill</label>
+        <select id="sample-bill-select" class="sample-select">
+          <option value="er_surprise">ER Visit + OON Anesthesia + ALS Ambulance (CA · $10,325)</option>
+          <option value="knee_outpatient">Outpatient Knee Surgery + Unbundled Ortho (NY · $14,620)</option>
+          <option value="selfpay_gfe">Self-Pay Spine MRI + CT Over GFE + 501(r) (CO · $5,945)</option>
+        </select>
+        <span class="version-pill">Bill State <strong id="bill-version-badge">v1</strong> · Zero AI Key Needed for Local Workbench</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-stack">
+    <section class="kpi-grid" aria-label="Audit Summary Metrics">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Hospital Billed</span>
+        <strong class="kpi-value" id="kpi-billed">$0.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Local CMS Medicare Baseline</span>
+        <strong class="kpi-value kpi-teal" id="kpi-medicare">$0.00</strong>
+      </div>
+      <div class="kpi-card kpi-highlight">
+        <span class="kpi-label">Estimated Disputable / Overcharge</span>
+        <strong class="kpi-value kpi-red" id="kpi-disputable">$0.00</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Local Markup vs. Medicare</span>
+        <strong class="kpi-value" id="kpi-markup">—</strong>
+      </div>
+    </section>
+
+    <section class="oracle-callout-bar" aria-label="Cross-origin verification notice">
+      <span class="oracle-badge">Cross-Origin Peer Required</span>
+      <p id="oracle-needed-callout">Checking which CPT codes and state rules require FeeBench Oracle…</p>
+    </section>
+
+    <section class="split-workspace">
+      <div class="workbench-col">
+        <article class="card">
+          <div class="card-head">
+            <h2>1. Paste Raw Hospital Bill or Import CSV (100% Local PII Redaction)</h2>
+            <button type="button" id="btn-load-raw-pii-demo" class="btn-ghost">Load Messy Bill With PII</button>
+          </div>
+          <p class="muted">Paste text copied from a hospital statement or upload a CSV. Browser-local regex strips Patient Name, SSN, DOB, MRN, Phone, Email, and Address before lines enter the audit table.</p>
+          <div class="paste-controls">
+            <label for="raw-bill-input" class="sr-only">Paste raw hospital statement or CSV</label>
+            <textarea id="raw-bill-input" rows="4" placeholder="Paste statement lines with CPT codes and dollar amounts, or click 'Load Messy Bill With PII'…"></textarea>
+            <div class="paste-bar">
+              <input id="csv-bill-file" type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Upload CSV or text hospital bill">
+              <button type="button" id="btn-import-raw-bill" class="btn-primary">Scrub PII &amp; Import Lines</button>
+            </div>
+            <p id="raw-import-status" class="vault-status" role="status"></p>
+            <pre id="raw-redaction-preview" class="redaction-preview">Paste any hospital statement text or load the PII demo above to inspect live browser-local redaction.</pre>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-head">
+            <h2>2. Itemized Hospital Bill Lines</h2>
+            <span class="chip-muted">16-Code Local Baseline · Extended Codes → FeeBench Oracle</span>
+          </div>
+          <div class="table-wrap">
+            <table class="bill-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>CPT</th>
+                  <th>Procedure</th>
+                  <th>Net</th>
+                  <th>Billed</th>
+                  <th>CMS Ref</th>
+                  <th>Markup</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="bill-lines-body"></tbody>
+            </table>
+          </div>
+
+          <form id="add-line-form" class="add-form">
+            <h3>Add a CPT/HCPCS Line Item</h3>
+            <div class="form-grid">
+              <label>CPT Code
+                <input id="new-code" type="text" placeholder="e.g. 43239" maxlength="10" required>
+              </label>
+              <label>Billed (USD)
+                <input id="new-billed" type="number" step="0.01" min="0.01" placeholder="1250.00" required>
+              </label>
+              <label>Units
+                <input id="new-units" type="number" min="1" max="99" value="1">
+              </label>
+              <label>Modifier
+                <input id="new-modifier" type="text" placeholder="e.g. 59" maxlength="8">
+              </label>
+              <label>Network
+                <select id="new-network">
+                  <option value="in-network">In-Network</option>
+                  <option value="out-of-network">Out-of-Network</option>
+                </select>
+              </label>
+              <label>Date of Service
+                <input id="new-date" type="date" value="2026-12-14">
+              </label>
+              <label class="span-two">Description (optional)
+                <input id="new-desc" type="text" placeholder="Auto-filled for local codes" maxlength="120">
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">Add Line &amp; Re-Audit</button>
+              <span id="add-line-error" class="form-error" role="alert"></span>
+            </div>
+          </form>
+
+          <div class="context-bar">
+            <h3>Encounter State &amp; Statutory Protections Context</h3>
+            <div class="check-grid">
+              <label class="gfe-box">State
+                <select id="ctx-state">
+                  <option value="CA">CA</option>
+                  <option value="NY">NY</option>
+                  <option value="CO">CO</option>
+                  <option value="WA">WA</option>
+                  <option value="IL">IL</option>
+                  <option value="TX">TX</option>
+                  <option value="FL">FL</option>
+                  <option value="MA">MA</option>
+                  <option value="MN">MN</option>
+                  <option value="NJ">NJ</option>
+                  <option value="VA">VA</option>
+                  <option value="PA">PA</option>
+                  <option value="OH">OH</option>
+                  <option value="GA">GA</option>
+                  <option value="NC">NC</option>
+                </select>
+              </label>
+              <label class="check-box"><input id="ctx-emergency" type="checkbox" checked> Emergency / ED</label>
+              <label class="check-box"><input id="ctx-in-network" type="checkbox" checked> In-Network Facility</label>
+              <label class="check-box"><input id="ctx-nonprofit" type="checkbox" checked> 501(c)(3) Nonprofit</label>
+              <label class="check-box"><input id="ctx-selfpay" type="checkbox"> Self-Pay</label>
+              <label class="gfe-box">GFE ($)
+                <input id="ctx-gfe" type="number" min="0" step="1" value="0">
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <article class="card">
+          <h2>3. Line-by-Line Markup vs. CMS Medicare Benchmark</h2>
+          <div id="markup-chart-container" class="chart-box"></div>
+        </article>
+
+        <article class="card">
+          <h2>4. Deterministic Audit Findings &amp; Federal Protections</h2>
+          <div id="findings-list" class="findings-stack"></div>
+          <div class="fap-callout">
+            <strong>IRS § 501(r) Charity Care Screening (Computed Locally in Tab RAM)</strong>
+            <p id="charity-care-summary">Enter household size &amp; income in the Browser-Local Privacy Vault below.</p>
+          </div>
+        </article>
+
+        <div class="sub-grid-two">
+          <article class="card vault-card">
+            <div class="card-head">
+              <h2>Browser-Local Privacy Vault</h2>
+              <span class="chip-secure">No LLM Tool · Tab RAM Only</span>
+            </div>
+            <p class="muted"><strong>Privacy by Architecture:</strong> Raw income, patient name, and MRN are intentionally <em>not</em> exposed as AI chat tools — so not even your BYOK LLM provider sees your raw income. The assistant sees only your anonymized FPL band (e.g. &le;200% FPL).</p>
+            <form id="privacy-vault-form" class="vault-form">
+              <label>Patient Name (local letter only)
+                <input id="vault-patient-name" type="text" placeholder="e.g. Jordan Rivera" maxlength="80">
+              </label>
+              <label>Hospital Account / MRN (local only)
+                <input id="vault-account-number" type="text" placeholder="e.g. ACCT-482910" maxlength="40">
+              </label>
+              <div class="two-col-mini">
+                <label>Household Size
+                  <input id="vault-household-size" type="number" min="1" max="20" value="3">
+                </label>
+                <label>Annual Income ($)
+                  <input id="vault-annual-income" type="number" min="0" step="500" value="48000">
+                </label>
+              </div>
+              <button type="submit" class="btn-secondary">Update Local Vault &amp; Re-Screen 501(r)</button>
+              <p id="vault-status" class="vault-status" role="status"></p>
+            </form>
+          </article>
+
+          <article class="card xray-card">
+            <h2>Cross-Origin Privacy X-Ray</h2>
+            <p class="muted">Live contrast of what stays locked inside your tab vs. the &lt;140-char anonymized request sent to FeeBench Oracle after consent.</p>
+            <div class="xray-block xray-local">
+              <span class="xray-tag">Stays in Your Browser Only</span>
+              <pre id="xray-local-only"></pre>
+            </div>
+            <div class="xray-block xray-outbound">
+              <span class="xray-tag">Outbound Peer Preview (&lt;140 chars · Zero PII)</span>
+              <pre id="xray-outbound-peer"></pre>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <h2>5. Seal Dispute Packet, SHA-256 Tamper Test &amp; Cross-Origin Export</h2>
+          <p class="muted">Lock a zero-PII SHA-256 receipt, test 1-cent tamper detection locally, or export <code>dispute-packet.json</code> and drop it into <strong>FeeBench Oracle</strong> for independent second-origin verification.</p>
+          <form id="seal-packet-form" class="seal-form-row">
+            <label>Primary Dispute Basis
+              <select id="dispute-basis-select">
+                <option value="comprehensive">Comprehensive (Coding + Markup + Federal/State Rights)</option>
+                <option value="coding_and_markup">Duplicate / NCCI Coding &amp; Markup</option>
+                <option value="no_surprises_act">Federal No Surprises Act Violation</option>
+                <option value="charity_care_501r">IRS § 501(r) Nonprofit Charity Care Request</option>
+              </select>
+            </label>
+            <label>Hospital / Billing Department
+              <input id="dispute-recipient-input" type="text" maxlength="120" required>
+            </label>
+            <button type="submit" class="btn-primary">Seal Dispute Packet (SHA-256)</button>
+            <span id="seal-error" class="form-error" role="alert"></span>
+          </form>
+
+          <div id="receipt-panel" class="receipt-panel">
+            <div id="receipt-status" class="receipt-badge receipt-empty">No sealed receipt yet.</div>
+            <pre id="receipt-details" class="receipt-details"></pre>
+            <div class="receipt-actions">
+              <button type="button" id="btn-tamper-test" class="btn-danger-outline">Simulate +$0.01 Tamper</button>
+              <button type="button" id="btn-restore-receipt" class="btn-ghost">Verify Original Seal</button>
+              <button type="button" id="btn-export-receipt-json" class="btn-secondary">Export dispute-packet.json</button>
+              <button type="button" id="btn-export-tampered-json" class="btn-ghost">Export +$0.01 Tampered JSON</button>
+            </div>
+          </div>
+
+          <div class="letter-section">
+            <div class="card-head">
+              <h3>Ready-to-Send Formal Dispute Letter</h3>
+              <div class="receipt-actions" style="margin-top:0">
+                <button type="button" id="btn-copy-letter" class="btn-ghost">Copy Letter</button>
+                <button type="button" id="btn-download-letter" class="btn-ghost">Download .txt</button>
+              </div>
+            </div>
+            <pre id="dispute-letter-preview" class="letter-preview"></pre>
+          </div>
+        </article>
+      </div>
+
+      <aside class="copilot-col">
+        <section id="assistant" class="assistant card sticky-copilot" aria-labelledby="assistant-heading">
+          <div class="card-head">
+            <h2 id="assistant-heading">Ask BillShield Desk</h2>
+            <span class="chip-muted">2-Agent Co-Pilot</span>
+          </div>
+          <p class="muted">Audit this bill, verify unlisted CPT codes, state GPCI &amp; state medical-debt laws on <strong>FeeBench Oracle</strong> after a consent card, or delegate to <code>dispute_sealer</code> to seal a SHA-256 receipt behind confirmation.</p>
+          <div class="quick-prompts" aria-label="One-click starter prompts">
+            <button type="button" id="btn-quick-oracle" class="quick-chip">Verify on FeeBench Oracle →</button>
+            <button type="button" id="btn-quick-audit" class="quick-chip">Audit &amp; Explain Gaps</button>
+            <button type="button" id="btn-quick-seal" class="quick-chip">Seal Dispute Packet</button>
+          </div>
+          <p class="assistant-note">Messages and anonymized bill data go only to the LLM provider you pick below. Raw patient name, MRN, and dollar income stay locked in your local vault.</p>
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit workbench directly.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p id="site-disclaimer">BillShield Desk is an informational medical billing audit workbench using national CMS Medicare reference estimates and published federal statutes (42 U.S.C. § 300gg-111; 26 U.S.C. § 501(r)). It is not legal or medical advice. For official balance-billing complaints, call the CMS No Surprises Help Desk at 1-800-985-3059.</p>
+      <p class="footer-links">Open Agentic Web MVP 0.3 · <a href="./agent-manifest.json">agent-manifest.json</a> · <a href="./billshield_desk.network.json">billshield_desk.network.json</a> · <a href="./.well-known/agent-card.json">A2A agent-card.json</a></p>
+    </div>
+  </footer>
+</body>
+</html>

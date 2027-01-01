@@ -1,0 +1,86 @@
+{
+  "brand": "BillShield Desk",
+  "networks": [
+    {
+      "name": "billshield_desk",
+      "front_man": "billshield_concierge",
+      "hocon": "./billshield_desk.network.json",
+      "description": "Audit itemized hospital bills in your browser for duplicates, NCCI unbundling, Medicare markups, and No Surprises Act protections; verify unlisted codes, state GPCI, and state laws via FeeBench Oracle after consent; and seal a SHA-256 dispute packet.",
+      "tags": [
+        "agentified-website",
+        "healthcare-transparency",
+        "privacy-first",
+        "patient-rights"
+      ],
+      "sample_queries": [
+        "Audit the current hospital bill and tell me which findings are verified locally versus which codes and state laws need FeeBench Oracle.",
+        "Ask FeeBench Oracle for the California (CA) GPCI-adjusted benchmark for A0427, NCCI checks, and California medical-debt & charity-care laws.",
+        "Switch to the knee_outpatient sample bill and ask FeeBench Oracle to check CPT 29881 and 29870 plus New York (NY) protections.",
+        "Seal a comprehensive dispute packet for Mercy Regional Medical Center.",
+        "Can you contact my insurance company directly to submit this dispute on my behalf?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the FeeBench Oracle peer in allowed_peers after explicit visitor consent, sending anonymized CPT codes, stateCode, and scenario flags only."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "billshield_desk",
+    "front_man": "billshield_concierge",
+    "available": false,
+    "reason": "This is a static browser-native bundle; peer sites invoke read-only anonymized audit actions via the CORS-enabled action bridge."
+  },
+  "theme": {
+    "primary": "#0f4c5c"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "billshield_desk",
+        "front_man": "billshield_concierge",
+        "aliases": [
+          "billshield_desk",
+          "billshield_concierge"
+        ],
+        "url": "billshield_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_bill_state",
+      "run_bill_audit",
+      "load_sample_bill",
+      "add_bill_line",
+      "update_bill_context",
+      "seal_dispute_packet"
+    ]
+  }
+}

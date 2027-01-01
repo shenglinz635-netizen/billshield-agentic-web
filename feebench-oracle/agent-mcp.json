@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "feebench_oracle",
+  "front_man": "feebench_oracle_assistant",
+  "available": false,
+  "reason": "This is a static bundle; peer sites invoke read-only verification tools directly through the CORS-enabled action bridge."
+}
