@@ -229,6 +229,21 @@ test("NCCI PTP edits reject -76/-77 bypass modifiers (CMS prohibition) while all
   });
   assert.ok(!col1Mod59.findings.some((f) => f.kind === "ncci_unbundling"));
 
+  // Mixed multiple Column 1 lines (one modified -59, one unmodified) MUST NOT auto-exempt unmodified Column 2 lines
+  const mixedC1 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "96374", modifier: "59", billedUsd: 400 },
+      { lineId: "L2", date: "2026-12-14", code: "96374", billedUsd: 400 },
+      { lineId: "L3", date: "2026-12-14", code: "96360", billedUsd: 250 },
+      { lineId: "L4", date: "2026-12-14", code: "96360", billedUsd: 250 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  const mixedNcci = mixedC1.findings.filter((f) => f.kind === "ncci_unbundling");
+  assert.equal(mixedNcci.length, 2);
+  assert.ok(mixedNcci.every((f) => f.estimatedOverchargeFormatted === "Manual Review"));
+
   // CCMI = 9 (CMS N/A / deleted edit) must be ignored
   const ccmi9 = auditMedicalBill({
     lines: [

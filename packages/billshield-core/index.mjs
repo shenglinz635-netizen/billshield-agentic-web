@@ -537,28 +537,37 @@ export function auditMedicalBill({ lines, benchmarks, ncciPairs, context = {}, p
         const ccmi = pair.ccmi !== undefined ? pair.ccmi : (pair.modifierAllowed ? 1 : 0);
         // CMS CCMI = 9 indicates N/A (typically deleted edit where effective date == deletion date)
         if (ccmi === 9) continue;
-        const c1HasValidMod = c1.some((l) => NCCI_PTP_BYPASS_MODIFIERS.includes(l.modifier));
+        // Fail-closed for multiple Column 1 lines: only auto-bypass an unmodified Column 2 line when
+        // ALL Column 1 lines carry a valid NCCI PTP modifier (a single modified C1 line must NOT
+        // silently exempt C2 lines paired with separate unmodified C1 lines!).
+        const c1AllValidMod = c1.every((l) => NCCI_PTP_BYPASS_MODIFIERS.includes(l.modifier));
+        const c1SomeValidMod = c1.some((l) => NCCI_PTP_BYPASS_MODIFIERS.includes(l.modifier));
         for (const item of c2) {
-          // CMS Medicare Claims Processing Manual / NCCI Policy Manual Ch. I:
-          // When CCMI = 1, a valid NCCI PTP-associated modifier may be appended to EITHER Column 1 OR Column 2
-          // (-76/-77 excluded). Triage screening only: paired anatomic/clinical-context rules still require coder review.
-          const bypassed = ccmi === 1 && (c1HasValidMod || NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier));
+          const itemHasValidMod = NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier);
+          const bypassed = ccmi === 1 && (itemHasValidMod || c1AllValidMod);
           if (!bypassed) {
-            if (!flaggedForRemoval.has(item.lineId)) {
+            const mixedC1ManualReview = ccmi === 1 && c1SomeValidMod && !c1AllValidMod && !itemHasValidMod;
+            if (!mixedC1ManualReview && !flaggedForRemoval.has(item.lineId)) {
               unbundlingSavingsUsd += item.billedUsd;
               flaggedForRemoval.add(item.lineId);
             }
             findings.push({
               id: `ncci_${pair.column1}_${pair.column2}_${item.lineId}`,
-              severity: "high",
+              severity: mixedC1ManualReview ? "medium" : "high",
               kind: "ncci_unbundling",
               codes: [pair.column1, pair.column2],
               lineIds: [c1[0].lineId, item.lineId],
-              estimatedOverchargeUsd: item.billedUsd,
-              estimatedOverchargeFormatted: formatUsd(item.billedUsd),
-              title: `NCCI Unbundling Conflict: ${pair.column2} bundled into ${pair.column1}`,
-              evidence: `On ${date || "same date"}, CPT ${pair.column2} (${item.billedFormatted}) was billed alongside comprehensive CPT ${pair.column1}. ${pair.rationale}`,
-              actionStep: `Cite ${pair.citation} and request removal of unbundled CPT ${pair.column2} (${item.billedFormatted}).`,
+              estimatedOverchargeUsd: mixedC1ManualReview ? 0 : item.billedUsd,
+              estimatedOverchargeFormatted: mixedC1ManualReview ? "Manual Review" : formatUsd(item.billedUsd),
+              title: mixedC1ManualReview
+                ? `Manual Coding Review Needed: ${pair.column2} with mixed modified/unmodified ${pair.column1}`
+                : `NCCI Unbundling Conflict: ${pair.column2} bundled into ${pair.column1}`,
+              evidence: mixedC1ManualReview
+                ? `On ${date || "same date"}, multiple CPT ${pair.column1} lines exist (some modified, some unmodified) alongside unmodified CPT ${pair.column2} (${item.billedFormatted}). A modifier on one Column 1 line does not automatically exempt other service pairs without per-service clinical review.`
+                : `On ${date || "same date"}, CPT ${pair.column2} (${item.billedFormatted}) was billed alongside comprehensive CPT ${pair.column1}. ${pair.rationale}`,
+              actionStep: mixedC1ManualReview
+                ? `Verify per-service modifier pairing and clinical documentation for ${item.lineId} (${pair.column2}) against each ${pair.column1} line before disputing.`
+                : `Cite ${pair.citation} and request removal of unbundled CPT ${pair.column2} (${item.billedFormatted}).`,
               citation: pair.citation,
             });
           }
