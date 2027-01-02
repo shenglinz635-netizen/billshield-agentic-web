@@ -47,11 +47,12 @@ Origin B (https://feebench-oracle-shenglin.pages.dev/):
 ```
 
 ### Build Timeline Evidence (Contest Window: Nov 11, 2026 – Jan 11, 2027)
-- `6013627` (2027-01-01 21:07 UTC+8): Initial commit — `billshield-core`, two-origin Desk + Oracle, 2-agent HOCON, Consent Card, SHA-256 sealing, 23 Node tests.
+- `6013627` (2027-01-01 21:07 UTC+8): Initial commit — `billshield-core`, two-origin Desk + Oracle, 2-agent HOCON, Consent Card, SHA-256 sealing, initial Node test suite.
 - `a7044a5` (2027-01-01 21:47 UTC+8): Dual Cloudflare Pages HTTPS deployment + live peer URL wiring.
 - `69b7dae` (2027-01-01 22:39 UTC+8): Chat layout polish, Stage 1 conformance PASS verification, live 1080p demo pipeline.
 - `11f2cb3` (2027-01-02 14:19 UTC+8): First-fold verifiable privacy spine, SVG benchmark chart, policy/threat-model/fail-closed drawer.
-- `b38ba6c` + bridge tester (2027-01-02): MIT `LICENSE`, live `nsdeploy-actions-v1` Action Bridge caller preview & tester on FeeBench Oracle.
+- `b38ba6c` (2027-01-02 14:39 UTC+8): MIT `LICENSE`.
+- `7f0c348` (2027-01-02 20:27 UTC+8): Security & domain hardening — TOCTOU seal lock, LLM free-text diagnosis redaction, NCCI `-76`/`-77` PTP fix, NSA air/ground ambulance split, strict receipt schema validation, non-MPFS GPCI exemption, structured Verification Receipt cards, Live Action Bridge tester & GitHub Actions CI (**29/29 tests**).
 
 ---
 

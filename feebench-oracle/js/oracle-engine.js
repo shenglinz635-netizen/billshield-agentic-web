@@ -71,20 +71,26 @@ export class OracleEngine {
         notFound.push(code);
         continue;
       }
-      // CMS CLFS laboratory rates are uniform national fee schedules — GPCI does NOT multiply CLFS labs!
-      const isClfsLab = String(entry.source || "").toUpperCase().includes("CLFS");
-      const appliedMultiplier = isClfsLab ? 1.0 : stateMultiplier;
+      // Restrict illustrative state composite regional multiplier strictly to CMS MPFS physician codes.
+      // CLFS (labs), OPPS (hospital outpatient), AFS (ambulance), Anesthesia, ASP, and Status B remain national 1.0x.
+      const srcUpper = String(entry.source || "").toUpperCase();
+      const isMpfs = srcUpper.includes("MPFS");
+      const appliedMultiplier = isMpfs ? stateMultiplier : 1.0;
       const adjustedMedicareUsd = Math.round(entry.medicareUsd * appliedMultiplier * 100) / 100;
       const fairTarget160Usd = Math.round(adjustedMedicareUsd * 1.6 * 100) / 100;
       found.push({
         code: entry.code,
         description: entry.description,
         category: entry.category,
-        feeSchedule: isClfsLab ? "CMS CLFS (National Uniform — GPCI exempt)" : "CMS MPFS/OPPS (Approximate Composite State GPCI)",
+        feeSchedule: isMpfs
+          ? "CMS MPFS (Illustrative Regional Reference — approx. state composite, not locality Work/PE/MP payment)"
+          : `${entry.source} (National Reference — MPFS GPCI not applied)`,
         nationalMedicareUsd: entry.medicareUsd,
         nationalMedicareFormatted: formatUsd(entry.medicareUsd),
-        gpciApplied: !isClfsLab && Boolean(gpciEntry),
+        gpciApplied: isMpfs && Boolean(gpciEntry),
         gpciMultiplier: appliedMultiplier,
+        illustrativeRegionalRefUsd: adjustedMedicareUsd,
+        illustrativeRegionalRefFormatted: formatUsd(adjustedMedicareUsd),
         adjustedMedicareUsd,
         adjustedMedicareFormatted: formatUsd(adjustedMedicareUsd),
         fairTarget160Usd,
@@ -100,7 +106,7 @@ export class OracleEngine {
       ok: true,
       version: OracleData.VERSION,
       stateApplied: gpciEntry ? { code: rawSt, name: gpciEntry.state, compositeGpciEstimate: gpciEntry.gpci, gpciMultiplier: gpciEntry.gpci } : null,
-      gpciMethodology: "Approximate state composite GPCI estimate (official CMS MPFS uses locality-specific 3-part Work/PE/MP GPCI formulas; CLFS Lab codes remain national 1.0x).",
+      gpciMethodology: "Illustrative Regional Reference (approx. state composite applied to MPFS codes only — NOT official CMS locality-level 3-part Work/PE/MP GPCI payment; CLFS, OPPS, AFS, Anesthesia, and ASP codes stay at national 1.0x).",
       foundCount: found.length,
       found,
       notFound,
@@ -139,9 +145,10 @@ export class OracleEngine {
       checkedCodes: Array.from(cleanSet),
       conflictCount: conflicts.length,
       conflicts,
+      screeningScope: "30-rule curated code-pair triage screener (does not evaluate per-line modifiers, CCMI, effective/termination dates, or practitioner vs. hospital PTP table selection; modifier-aware screening runs locally in BillShield Desk).",
       note: conflicts.length > 0
-        ? "One or more CMS NCCI PTP bundling edits match these same-day codes."
-        : "No NCCI PTP bundling conflict found in FeeBench Oracle's 30-rule table for these codes.",
+        ? "One or more curated CMS NCCI / OPPS / Status B bundling rules match these same-day codes (verify modifier documentation before disputing)."
+        : "No bundling conflict found in FeeBench Oracle's 30-rule curated code-pair screener for these codes.",
       sourceUrl: "https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits",
     };
   }

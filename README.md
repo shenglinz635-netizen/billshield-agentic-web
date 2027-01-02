@@ -93,11 +93,12 @@ All code, tests, deployments, and demo assets were authored inside the official 
 
 | Commit | Timestamp (UTC+8) | Milestone |
 | --- | --- | --- |
-| `6013627` | 2027-01-01 21:07 | Initial commit: `billshield-core`, two-origin `billshield-desk` + `feebench-oracle`, 2-agent HOCON network, Consent Card, SHA-256 sealing & 23 Node tests |
+| `6013627` | 2027-01-01 21:07 | Initial commit: `billshield-core`, two-origin `billshield-desk` + `feebench-oracle`, 2-agent HOCON network, Consent Card, SHA-256 sealing & initial test suite |
 | `a7044a5` | 2027-01-01 21:47 | Deployed dual Cloudflare Pages HTTPS origins, switched peer URLs & verified zero `localhost` references |
 | `69b7dae` | 2027-01-01 22:39 | Fixed chat slot `min-height` layout, verified Stage 1 conformance PASS on both HTTPS origins, recorded live 1080p demo |
 | `11f2cb3` | 2027-01-02 14:19 | First-fold verifiable privacy spine, enlarged KPIs, upgraded SVG benchmark chart, policy/threat-model/fail-closed drawer |
-| `b38ba6c` | 2027-01-02 14:39 | Added MIT `LICENSE` + live `nsdeploy-actions-v1` Action Bridge caller preview & tester on FeeBench Oracle |
+| `b38ba6c` | 2027-01-02 14:39 | Added MIT `LICENSE` |
+| `7f0c348` | 2027-01-02 20:27 | Security & domain hardening: `sealDisputePacket` TOCTOU/re-entrancy lock, LLM free-text description redaction, NCCI `-76`/`-77` PTP fix, NSA air/ground ambulance split, strict receipt schema validation, non-MPFS GPCI exemption, structured Verification Receipt cards, Live Action Bridge tester & GitHub Actions CI (**29/29 tests**) |
 
 ---
 
@@ -110,7 +111,7 @@ All code, tests, deployments, and demo assets were authored inside the official 
 | **`billshield-core`** | `packages/billshield-core/` | Single-source zero-dependency MIT ESM library synced byte-for-byte into both sites (`scripts/sync_core.mjs --check`). |
 
 ```shell
-# Run byte-for-byte sync check + all 23 unit & integration tests
+# Run byte-for-byte sync check + all 29 unit & integration tests (also enforced in GitHub Actions CI)
 npm test
 ```
 

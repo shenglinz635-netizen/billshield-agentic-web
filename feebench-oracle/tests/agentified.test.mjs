@@ -189,16 +189,20 @@ test("assistant section and greeting have no leftover template TODOs", async () 
   assert.ok(!html.includes("TODO"));
 });
 
-test("CLFS lab codes remain GPCI-exempt (1.0x), unknown state fails closed, and ruleType distinguishes OPPS/Status B", () => {
-  const res = OracleEngine.lookupBenchmarks(["80053", "43239"], "CA");
+test("non-MPFS codes (CLFS/OPPS/AFS) remain GPCI-exempt (1.0x), unknown state fails closed, and ruleType/screeningScope are explicit", () => {
+  const res = OracleEngine.lookupBenchmarks(["80053", "G0384", "A0427", "43239"], "CA");
   assert.equal(res.ok, true);
   const lab = res.found.find((f) => f.code === "80053");
-  const proc = res.found.find((f) => f.code === "43239");
-  assert.equal(lab.gpciApplied, false);
-  assert.equal(lab.gpciMultiplier, 1.0);
-  assert.equal(lab.adjustedMedicareUsd, lab.nationalMedicareUsd);
-  assert.equal(proc.gpciApplied, true);
-  assert.equal(proc.gpciMultiplier, 1.14);
+  const opps = res.found.find((f) => f.code === "G0384");
+  const afs = res.found.find((f) => f.code === "A0427");
+  const mpfs = res.found.find((f) => f.code === "43239");
+  for (const nonMpfs of [lab, opps, afs]) {
+    assert.equal(nonMpfs.gpciApplied, false);
+    assert.equal(nonMpfs.gpciMultiplier, 1.0);
+    assert.equal(nonMpfs.adjustedMedicareUsd, nonMpfs.nationalMedicareUsd);
+  }
+  assert.equal(mpfs.gpciApplied, true);
+  assert.equal(mpfs.gpciMultiplier, 1.14);
 
   const badState = OracleEngine.lookupBenchmarks(["43239"], "ZZ");
   assert.equal(badState.ok, false);
@@ -206,6 +210,7 @@ test("CLFS lab codes remain GPCI-exempt (1.0x), unknown state fails closed, and 
 
   const ncci = OracleEngine.checkNcciPairs(["99285", "36415", "29881", "99070", "80053", "80048"]);
   assert.equal(ncci.ok, true);
+  assert.match(ncci.screeningScope, /30-rule curated code-pair triage screener/i);
   const byC2 = Object.fromEntries(ncci.conflicts.map((c) => [c.column2, c.ruleType]));
   assert.equal(byC2["36415"], "CMS OPPS Packaging");
   assert.equal(byC2["99070"], "CMS MPFS Status B (Bundled)");

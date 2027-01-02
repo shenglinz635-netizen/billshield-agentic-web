@@ -125,7 +125,7 @@ export class App {
         slyData: {},
       });
       const elapsedMs = Math.round(performance.now() - t0);
-      const rows = (res?.found || []).map((m) => `  - ${m.code}: CA GPCI Ref ${m.adjustedMedicareFormatted} (${m.description})`);
+      const rows = (res?.found || []).map((m) => `  - ${m.code}: ${m.gpciApplied ? `Illustrative CA Regional Ref ${m.adjustedMedicareFormatted}` : `National Ref ${m.adjustedMedicareFormatted} (non-MPFS 1.0x)`} (${m.description})`);
       out.textContent = [
         `LIVE ACTION BRIDGE OK (${elapsedMs} ms) · protocol: nsdeploy-actions-v1`,
         `Bridge URL: ${bridgeUrl}`,
@@ -355,14 +355,19 @@ export class App {
     tbody.innerHTML = "";
     for (const item of matches) {
       const tr = document.createElement("tr");
-      const isClfs = String(item.source || "").toUpperCase().includes("CLFS");
-      const adj = isClfs ? item.medicareUsd : Math.round(item.medicareUsd * gpciEntry.gpci * 100) / 100;
+      const srcUpper = String(item.source || "").toUpperCase();
+      const isMpfs = srcUpper.includes("MPFS");
+      const schedTag = srcUpper.includes("CLFS") ? "CLFS 1.0x"
+        : srcUpper.includes("OPPS") ? "OPPS 1.0x"
+        : srcUpper.includes("AFS") ? "AFS 1.0x"
+        : "Natl 1.0x";
+      const adj = isMpfs ? Math.round(item.medicareUsd * gpciEntry.gpci * 100) / 100 : item.medicareUsd;
       const cells = [
         item.code,
         item.category,
         item.description,
         item.medicareFormatted,
-        isClfs ? `${formatUsd(adj)} (CLFS 1.0x)` : formatUsd(adj),
+        isMpfs ? formatUsd(adj) : `${formatUsd(adj)} (${schedTag})`,
         item.typicalCommercialFormatted,
       ];
       for (const text of cells) {
