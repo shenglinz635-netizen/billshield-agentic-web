@@ -8,7 +8,7 @@ class BridgeActions {
   static registerActions(actions) {
     actions.register({
       name: "get_oracle_catalog",
-      description: "Read FeeBench Oracle metadata (160+ CMS CPT codes, 30 NCCI edits, 50-state GPCI, 15-state statutes, .gov sources). Changes nothing.",
+      description: "Read FeeBench Oracle metadata (178 CMS CPT/HCPCS benchmarks, 30 NCCI edits, 50 U.S. states + DC GPCI, 15-state statutes, .gov sources). Changes nothing.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,
@@ -31,7 +31,7 @@ class BridgeActions {
 
     actions.register({
       name: "lookup_cpt_benchmark",
-      description: "Look up CMS Medicare benchmarks (160+ codes) with optional U.S. state CMS GPCI multiplier adjustment. Changes nothing.",
+      description: "Look up CMS Medicare benchmarks (178 codes) with optional U.S. state CMS GPCI multiplier adjustment. Changes nothing.",
       effect: "read",
       availability: "bridge",
       callerOrigins: BridgeActions.EVERY_SITE,

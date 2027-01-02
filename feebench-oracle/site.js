@@ -1,6 +1,6 @@
 // Mounts the FeeBench Oracle assistant inside the page.
 export class AssistantMount {
-  static GREETING = "I can look up 160+ CMS Medicare CPT/HCPCS benchmarks with 50-state GPCI calibration, check 30 CMS NCCI bundling edits, cite federal & 15-state medical-debt and charity-care laws, and independently verify BillShield SHA-256 receipts.";
+  static GREETING = "I can look up 178 CMS CPT/HCPCS benchmarks with 50 States + DC GPCI indices, check 30 CMS NCCI bundling edits, cite federal & 15-state medical-debt and charity-care laws, and independently verify BillShield SHA-256 integrity receipts.";
 
   static DIALOGS = {};
 

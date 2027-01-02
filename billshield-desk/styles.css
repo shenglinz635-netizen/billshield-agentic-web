@@ -802,6 +802,69 @@ select {
 .receipt-valid { background: var(--green-soft); color: var(--green); border: 1px solid #a6f4c5; }
 .receipt-tampered { background: var(--red-soft); color: var(--red); border: 1px solid #f0b5b0; }
 
+.verification-receipt-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  background: #ffffff;
+}
+
+.verification-receipt-card.vrc-pass {
+  border-color: #a6f4c5;
+  background: linear-gradient(180deg, #ffffff 0%, #f5fdf8 100%);
+}
+
+.verification-receipt-card.vrc-fail {
+  border-color: #f0b5b0;
+  background: linear-gradient(180deg, #ffffff 0%, #fff6f5 100%);
+}
+
+.vrc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vrc-title { font-size: 0.86rem; font-weight: 800; color: var(--ink); }
+.vrc-pill-ok { font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--green-soft); color: var(--green); border: 1px solid #a6f4c5; }
+.vrc-pill-fail { font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--red-soft); color: var(--red); border: 1px solid #f0b5b0; }
+
+.vrc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+
+.vrc-field { display: flex; flex-direction: column; gap: 1px; }
+.vrc-label { font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); font-weight: 700; }
+.vrc-val { font-size: 0.8rem; font-weight: 700; color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+
+.vrc-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 6px 0;
+}
+
+.vrc-scope span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef4f6;
+  color: var(--primary-dark);
+}
+
+.vrc-disclaimer {
+  margin: 6px 0 0;
+  font-size: 0.73rem;
+  color: var(--muted);
+}
+
 .seal-pulse-ok {
   animation: billshieldPulseOk 0.55s ease;
 }

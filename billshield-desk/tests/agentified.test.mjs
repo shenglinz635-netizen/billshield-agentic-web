@@ -292,3 +292,56 @@ test("consent card focuses title then returns focus to chat", async () => {
   assert.equal(await pending, "allow");
   assert.equal(chatInput.focused, true);
 });
+
+test("strips free-text clinical diagnosis descriptions from getState and runBillAudit LLM outputs", () => {
+  App.page.loadSampleBill("er_surprise");
+  const secretDx = "HIV positive severe psychiatric relapse confidential note";
+  App.page.addBillLine({
+    code: "99285",
+    billedUsd: 1500,
+    description: `ED Visit — ${secretDx}`,
+  });
+  // Local browser table retains original description
+  assert.ok(App.page.lines.some((l) => l.description.includes(secretDx)));
+  // LLM-facing getState() and runBillAudit() MUST NOT contain free-text diagnosis
+  const llmStateJson = JSON.stringify(App.page.getState());
+  const llmAuditJson = JSON.stringify(App.page.runBillAudit());
+  assert.ok(!llmStateJson.includes(secretDx), "Free-text diagnosis leaked in getState()");
+  assert.ok(!llmAuditJson.includes(secretDx), "Free-text diagnosis leaked in runBillAudit()");
+});
+
+test("sealDisputePacket rejects concurrent re-entrancy and TOCTOU mid-flight mutations fail-closed", async () => {
+  App.page.loadSampleBill("er_surprise");
+  const ver = App.page.version;
+  // Trigger concurrent seal calls synchronously: second call must fail closed while first is in flight
+  const p1 = App.page.sealDisputePacket({
+    disputeBasis: "comprehensive",
+    recipientDepartment: "Mercy Regional",
+    expectedVersion: ver,
+  });
+  const p2 = App.page.sealDisputePacket({
+    disputeBasis: "comprehensive",
+    recipientDepartment: "Mercy Regional",
+    expectedVersion: ver,
+  });
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(r1.ok, true);
+  assert.equal(r2.ok, false);
+  assert.match(r2.reason, /already in progress/i);
+
+  // TOCTOU: mutate bill state synchronously while async SHA-256 hashing is in flight
+  App.page.loadSampleBill("er_surprise");
+  const snapVer = App.page.version;
+  App.page.sealedReceipt = null;
+  const sealPromise = App.page.sealDisputePacket({
+    disputeBasis: "comprehensive",
+    recipientDepartment: "Mercy Regional",
+    expectedVersion: snapVer,
+  });
+  // Mutate bill mid-flight before SHA-256 Promise resolves
+  App.page.addBillLine({ code: "71046", billedUsd: 350 });
+  const toctouRes = await sealPromise;
+  assert.equal(toctouRes.ok, false);
+  assert.match(toctouRes.reason, /changed while sealing/i);
+  assert.equal(App.page.sealedReceipt, null);
+});

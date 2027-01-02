@@ -21,6 +21,12 @@ export const HHS_FPL_2026 = Object.freeze({
 export const REPEAT_MODIFIERS = Object.freeze(["59", "76", "77", "91", "XE", "XP", "XS", "XU", "LT", "RT"]);
 
 /**
+ * Valid NCCI PTP-associated bypass modifiers (CMS NCCI Policy Manual Ch. I).
+ * Modifiers -76 and -77 are explicitly excluded: CMS prohibits using them to bypass PTP bundling edits.
+ */
+export const NCCI_PTP_BYPASS_MODIFIERS = Object.freeze(["59", "25", "91", "XE", "XP", "XS", "XU", "LT", "RT"]);
+
+/**
  * Canonical JSON stringification with recursively sorted keys for deterministic SHA-256 digests.
  *
  * @param {unknown} value
@@ -376,6 +382,15 @@ export function evaluateNoSurprisesAct(scenario) {
       explanation: "Out-of-network ancillary clinicians (anesthesiology, radiology, pathology, assistant surgeons) at an in-network hospital or ASC cannot balance-bill you or obtain a waiver.",
     });
   }
+  if (scenario.hasOutOfNetworkAirAmbulance) {
+    protections.push({
+      id: "nsa_air_ambulance",
+      title: "Out-of-Network Air Ambulance Balance-Billing Ban",
+      statute: "42 U.S.C. § 300gg-112; 45 CFR § 149.130",
+      sourceUrl: "https://www.cms.gov/nosurprises",
+      explanation: "Out-of-network air ambulance providers (A0430/A0431) are prohibited from balance billing insured patients beyond in-network cost-sharing (note: ground ambulances are excluded federally and depend on state law).",
+    });
+  }
   const gfe = Number(scenario.goodFaithEstimateUsd || 0);
   const billed = Number(scenario.totalBilledUsd || 0);
   if (scenario.isUninsuredOrSelfPay && gfe > 0 && billed - gfe >= 400) {
@@ -509,7 +524,8 @@ export function auditMedicalBill({ lines, benchmarks, ncciPairs, context = {}, p
       const c2 = codeIndex.get(pair.column2);
       if (c1 && c2) {
         for (const item of c2) {
-          const bypassed = pair.modifierAllowed && REPEAT_MODIFIERS.includes(item.modifier);
+          // CMS NCCI Policy Manual Ch. I: -76/-77 are NOT valid NCCI PTP bypass modifiers
+          const bypassed = pair.modifierAllowed && NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier);
           if (!bypassed) {
             if (!flaggedForRemoval.has(item.lineId)) {
               unbundlingSavingsUsd += item.billedUsd;
@@ -548,43 +564,76 @@ export function auditMedicalBill({ lines, benchmarks, ncciPairs, context = {}, p
         estimatedOverchargeUsd: reduction,
         estimatedOverchargeFormatted: formatUsd(reduction),
         title: `CPT ${line.code} billed at ${line.markupRatio}x CMS Medicare`,
-        evidence: `Line ${line.lineId} (${line.description}) is billed at ${line.billedFormatted} vs ${line.medicareTotalFormatted} CMS Medicare reference (${line.markupRatio}x). 160% Medicare fair target: ${line.fairTargetFormatted}.`,
-        actionStep: `Negotiate line ${line.lineId} toward 150%–200% of Medicare (${line.fairTargetFormatted}), potential reduction of ${formatUsd(reduction)}.`,
+        evidence: `Line ${line.lineId} (${line.description}) is billed at ${line.billedFormatted} vs ${line.medicareTotalFormatted} CMS Medicare reference (${line.markupRatio}x). Illustrative 160% Medicare negotiation benchmark (non-statutory heuristic): ${line.fairTargetFormatted}.`,
+        actionStep: `Use 150%–200% of Medicare (${line.fairTargetFormatted}) as an illustrative negotiation reference (not a statutory cap), potential reduction of ${formatUsd(reduction)}.`,
         citation: line.source || "CMS MPFS / OPPS Reference (cms.gov)",
       });
     }
   }
 
   // 4. Out-of-network ancillary / No Surprises Act check
+  // Note: Federal No Surprises Act covers emergency care, OON ancillary clinicians at in-network
+  // facilities, and AIR ambulances (A0430/A0431) — NOT ground ambulances (A0425/A0427/A0429),
+  // which rely on state-level laws (e.g., CA AB 716) checked via FeeBench Oracle.
+  const GROUND_AMBULANCE_CODES = new Set(["A0425", "A0427", "A0429"]);
+  const AIR_AMBULANCE_CODES = new Set(["A0430", "A0431"]);
+  const hasOutOfNetworkAirAmbulance = normalizedLines.some(
+    (l) => l.providerNetwork === "out-of-network" && AIR_AMBULANCE_CODES.has(l.code),
+  );
   const hasOutOfNetworkAncillary = normalizedLines.some(
-    (l) => l.providerNetwork === "out-of-network" && (
-      ["Anesthesia", "Radiology", "Pathology", "Emergency", "Ambulance"].includes(l.category)
-      || /^0\d{4}$/.test(l.code)
-      || /^7\d{4}$/.test(l.code)
-      || /^8\d{4}$/.test(l.code)
-    ),
+    (l) => l.providerNetwork === "out-of-network"
+      && !GROUND_AMBULANCE_CODES.has(l.code)
+      && !AIR_AMBULANCE_CODES.has(l.code)
+      && (
+        ["Anesthesia", "Radiology", "Pathology", "Emergency"].includes(l.category)
+        || /^0\d{4}$/.test(l.code)
+        || /^7\d{4}$/.test(l.code)
+        || /^8\d{4}$/.test(l.code)
+      ),
   );
   const nsa = evaluateNoSurprisesAct({
     isEmergency: Boolean(context.isEmergency),
     inNetworkFacility: Boolean(context.inNetworkFacility),
     hasOutOfNetworkAncillary,
+    hasOutOfNetworkAirAmbulance,
     isUninsuredOrSelfPay: Boolean(context.isUninsuredOrSelfPay),
     goodFaithEstimateUsd: Number(context.goodFaithEstimateUsd || 0),
     totalBilledUsd,
   });
+  const nsaEligibleOon = normalizedLines.filter(
+    (l) => l.providerNetwork === "out-of-network" && !GROUND_AMBULANCE_CODES.has(l.code),
+  );
   for (const prot of nsa.protections) {
     findings.push({
       id: prot.id,
       severity: "high",
       kind: "federal_protection",
-      codes: normalizedLines.filter((l) => l.providerNetwork === "out-of-network").map((l) => l.code),
-      lineIds: normalizedLines.filter((l) => l.providerNetwork === "out-of-network").map((l) => l.lineId),
+      codes: nsaEligibleOon.map((l) => l.code),
+      lineIds: nsaEligibleOon.map((l) => l.lineId),
       estimatedOverchargeUsd: 0,
       estimatedOverchargeFormatted: "Balance-billing prohibited",
       title: `Federal Protection: ${prot.title}`,
       evidence: prot.explanation,
       actionStep: `Cite ${prot.statute} in writing; escalate to CMS No Surprises Help Desk (1-800-985-3059) if refused.`,
       citation: prot.statute,
+    });
+  }
+  const oonGroundAmbulances = normalizedLines.filter(
+    (l) => l.providerNetwork === "out-of-network" && GROUND_AMBULANCE_CODES.has(l.code),
+  );
+  if (oonGroundAmbulances.length > 0) {
+    findings.push({
+      id: "STATE_GROUND_AMBULANCE_NOTE",
+      severity: "medium",
+      kind: "state_protection_check",
+      codes: oonGroundAmbulances.map((l) => l.code),
+      lineIds: oonGroundAmbulances.map((l) => l.lineId),
+      estimatedOverchargeUsd: 0,
+      estimatedOverchargeFormatted: "Check State Law",
+      title: "Ground Ambulance Excluded From Federal No Surprises Act — Verify State Cap",
+      evidence: `Line(s) ${oonGroundAmbulances.map((l) => `${l.lineId} (${l.code})`).join(", ")} are out-of-network ground ambulance charges. Federal 42 U.S.C. § 300gg-111 excludes ground ambulances; balance-billing caps depend on state statutes (such as CA AB 716, CO, NY, or TX).`,
+      actionStep: "Ask FeeBench Oracle (Origin B) to verify state-level ground ambulance balance-billing caps for this encounter state.",
+      citation: "Federal NSA Ground Ambulance Exclusion · State Statutes via FeeBench Oracle",
     });
   }
 
@@ -622,7 +671,7 @@ export function auditMedicalBill({ lines, benchmarks, ncciPairs, context = {}, p
     unlistedLocalCodes: unlistedCodes,
     stateCode,
     needsOracleReasons: [
-      ...(unlistedCodes.length > 0 ? [`${unlistedCodes.length} code(s) (${unlistedCodes.join(", ")}) are outside BillShield's compact local baseline and require FeeBench Oracle's 160+ CMS registry.`] : []),
+      ...(unlistedCodes.length > 0 ? [`${unlistedCodes.length} code(s) (${unlistedCodes.join(", ")}) are outside BillShield's compact 16-code local baseline and require FeeBench Oracle's 178 CMS CPT/HCPCS registry.`] : []),
       `${stateCode} regional CMS GPCI adjustment & ${stateCode} state medical-debt/charity-care laws are published exclusively by FeeBench Oracle.`,
     ],
     summary: {
@@ -715,7 +764,12 @@ export function buildDisputeLetterText({ facilityName, serviceDate, audit, dispu
  */
 export async function sealAuditReceipt(payload) {
   const sealedAt = payload.sealedAt || new Date().toISOString();
-  const body = { ...payload, sealedAt };
+  const body = {
+    schemaVersion: payload.schemaVersion || "billshield-receipt/v1",
+    piiIncludedInHash: payload.piiIncludedInHash === undefined ? false : payload.piiIncludedInHash,
+    ...payload,
+    sealedAt,
+  };
   const sha256 = await sha256Hex(canonicalJson(body));
   return {
     receiptId: `BSD-${sha256.slice(0, 8).toUpperCase()}`,
@@ -726,7 +780,8 @@ export async function sealAuditReceipt(payload) {
 }
 
 /**
- * Verify a previously sealed receipt against its SHA-256 digest (fail-closed on 1-byte tamper).
+ * Verify a previously sealed receipt against its SHA-256 digest (fail-closed on 1-byte tamper
+ * or schema/required-field drift). Integrity verification & tamper detection only — not a digital signature.
  *
  * @param {{ receiptId?: string, sha256: string, payload: object }} receipt
  * @returns {Promise<{ valid: boolean, reason: string, expectedSha256: string, computedSha256: string, receiptId: string }>}
@@ -740,30 +795,55 @@ export async function verifyAuditReceipt(receipt) {
     || typeof receipt.sealedAt !== "string"
     || !receipt.sealedAt.trim()
     || typeof receipt.sha256 !== "string"
+    || !/^[0-9a-f]{64}$/.test(receipt.sha256)
     || !receipt.payload
     || typeof receipt.payload !== "object"
+    || Array.isArray(receipt.payload)
   ) {
     return {
       valid: false,
-      reason: "Invalid receipt JSON: expected receiptId, sealedAt, sha256, and payload.",
-      expectedSha256: "",
+      reason: "Invalid receipt JSON: expected receiptId, sealedAt, 64-char hex sha256, and payload object.",
+      expectedSha256: typeof receipt?.sha256 === "string" ? receipt.sha256 : "",
       computedSha256: "",
-      receiptId: "",
+      receiptId: typeof receipt?.receiptId === "string" ? receipt.receiptId : "",
     };
   }
-  const computedSha256 = await sha256Hex(canonicalJson(receipt.payload));
+  const p = receipt.payload;
+  if (p.schemaVersion !== "billshield-receipt/v1") {
+    return {
+      valid: false,
+      reason: `SCHEMA REJECTED (fail-closed): unsupported or missing schemaVersion "${String(p.schemaVersion ?? "")}" (expected "billshield-receipt/v1").`,
+      expectedSha256: receipt.sha256,
+      computedSha256: "",
+      receiptId: receipt.receiptId,
+    };
+  }
+  if (
+    typeof p.facilityName !== "string" || !p.facilityName.trim()
+    || typeof p.totalBilledUsd !== "number" || !Number.isFinite(p.totalBilledUsd) || p.totalBilledUsd < 0
+    || p.piiIncludedInHash !== false
+  ) {
+    return {
+      valid: false,
+      reason: "SCHEMA REJECTED (fail-closed): payload missing required facilityName, finite totalBilledUsd, or piiIncludedInHash === false.",
+      expectedSha256: receipt.sha256,
+      computedSha256: "",
+      receiptId: receipt.receiptId,
+    };
+  }
+  const computedSha256 = await sha256Hex(canonicalJson(p));
   const expectedId = `BSD-${computedSha256.slice(0, 8).toUpperCase()}`;
   const hashMatches = computedSha256 === receipt.sha256;
   const idMatches = receipt.receiptId === expectedId;
-  const timestampMatches = receipt.sealedAt === receipt.payload.sealedAt;
+  const timestampMatches = receipt.sealedAt === p.sealedAt;
   const valid = hashMatches && idMatches && timestampMatches;
-  let reason = `SHA-256 seal verified intact (0-byte drift; receipt ${expectedId}).`;
+  let reason = `SHA-256 integrity verified intact (0-byte drift; receipt ${expectedId}).`;
   if (!hashMatches) {
     reason = "TAMPER DETECTED (fail-closed): computed SHA-256 digest does not match sealed receipt.";
   } else if (!idMatches) {
     reason = `TAMPER DETECTED (fail-closed): receiptId "${receipt.receiptId}" does not match digest prefix "${expectedId}".`;
   } else if (!timestampMatches) {
-    reason = "TAMPER DETECTED (fail-closed): top-level sealedAt does not match signed payload.sealedAt.";
+    reason = "TAMPER DETECTED (fail-closed): top-level sealedAt does not match sealed payload.sealedAt.";
   }
   return {
     valid,

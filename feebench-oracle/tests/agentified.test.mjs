@@ -23,6 +23,7 @@ globalThis.Option = StubOption;
 const { registerActions } = await import("../site-actions.js");
 const { AssistantMount } = await import("../site.js");
 const { OracleData } = await import("../js/oracle-data.js");
+const { OracleEngine } = await import("../js/oracle-engine.js");
 
 async function load() {
   const config = JSON.parse(await readFile(new URL(`../${NETWORK_NAME}.network.json`, import.meta.url), "utf8"));
@@ -186,4 +187,27 @@ test("assistant section and greeting have no leftover template TODOs", async () 
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(!html.includes("<Site name>"));
   assert.ok(!html.includes("TODO"));
+});
+
+test("CLFS lab codes remain GPCI-exempt (1.0x), unknown state fails closed, and ruleType distinguishes OPPS/Status B", () => {
+  const res = OracleEngine.lookupBenchmarks(["80053", "43239"], "CA");
+  assert.equal(res.ok, true);
+  const lab = res.found.find((f) => f.code === "80053");
+  const proc = res.found.find((f) => f.code === "43239");
+  assert.equal(lab.gpciApplied, false);
+  assert.equal(lab.gpciMultiplier, 1.0);
+  assert.equal(lab.adjustedMedicareUsd, lab.nationalMedicareUsd);
+  assert.equal(proc.gpciApplied, true);
+  assert.equal(proc.gpciMultiplier, 1.14);
+
+  const badState = OracleEngine.lookupBenchmarks(["43239"], "ZZ");
+  assert.equal(badState.ok, false);
+  assert.equal(badState.field, "stateCode");
+
+  const ncci = OracleEngine.checkNcciPairs(["99285", "36415", "29881", "99070", "80053", "80048"]);
+  assert.equal(ncci.ok, true);
+  const byC2 = Object.fromEntries(ncci.conflicts.map((c) => [c.column2, c.ruleType]));
+  assert.equal(byC2["36415"], "CMS OPPS Packaging");
+  assert.equal(byC2["99070"], "CMS MPFS Status B (Bundled)");
+  assert.equal(byC2["80048"], "CMS NCCI PTP Edit");
 });

@@ -48,9 +48,19 @@ export class OracleEngine {
       return { ok: false, reason: "No valid CPT/HCPCS codes were provided.", field: "codes" };
     }
 
-    const st = String(stateCode || "").trim().toUpperCase().slice(0, 2);
-    const gpciEntry = st && Object.hasOwn(OracleData.STATE_GPCI, st) ? OracleData.STATE_GPCI[st] : null;
-    const multiplier = gpciEntry ? gpciEntry.gpci : 1.0;
+    const rawSt = String(stateCode || "").trim().toUpperCase();
+    let gpciEntry = null;
+    if (rawSt) {
+      if (!Object.hasOwn(OracleData.STATE_GPCI, rawSt)) {
+        return {
+          ok: false,
+          reason: `Unknown U.S. state or DC code "${rawSt}". Provide a valid 2-letter code (50 U.S. states + DC) or omit stateCode for national baseline.`,
+          field: "stateCode",
+        };
+      }
+      gpciEntry = OracleData.STATE_GPCI[rawSt];
+    }
+    const stateMultiplier = gpciEntry ? gpciEntry.gpci : 1.0;
 
     const found = [];
     const notFound = [];
@@ -61,19 +71,25 @@ export class OracleEngine {
         notFound.push(code);
         continue;
       }
-      const adjustedMedicareUsd = Math.round(entry.medicareUsd * multiplier * 100) / 100;
+      // CMS CLFS laboratory rates are uniform national fee schedules — GPCI does NOT multiply CLFS labs!
+      const isClfsLab = String(entry.source || "").toUpperCase().includes("CLFS");
+      const appliedMultiplier = isClfsLab ? 1.0 : stateMultiplier;
+      const adjustedMedicareUsd = Math.round(entry.medicareUsd * appliedMultiplier * 100) / 100;
       const fairTarget160Usd = Math.round(adjustedMedicareUsd * 1.6 * 100) / 100;
       found.push({
         code: entry.code,
         description: entry.description,
         category: entry.category,
+        feeSchedule: isClfsLab ? "CMS CLFS (National Uniform — GPCI exempt)" : "CMS MPFS/OPPS (Approximate Composite State GPCI)",
         nationalMedicareUsd: entry.medicareUsd,
         nationalMedicareFormatted: formatUsd(entry.medicareUsd),
-        gpciMultiplier: multiplier,
+        gpciApplied: !isClfsLab && Boolean(gpciEntry),
+        gpciMultiplier: appliedMultiplier,
         adjustedMedicareUsd,
         adjustedMedicareFormatted: formatUsd(adjustedMedicareUsd),
         fairTarget160Usd,
         fairTarget160Formatted: formatUsd(fairTarget160Usd),
+        negotiationHeuristicNote: "160% Medicare is an illustrative negotiation heuristic, not a statutory rate cap.",
         typicalCommercialUsd: entry.typicalCommercialUsd,
         typicalCommercialFormatted: formatUsd(entry.typicalCommercialUsd),
         source: entry.source,
@@ -83,7 +99,8 @@ export class OracleEngine {
     return {
       ok: true,
       version: OracleData.VERSION,
-      stateApplied: gpciEntry ? { code: st, name: gpciEntry.state, gpciMultiplier: gpciEntry.gpci } : null,
+      stateApplied: gpciEntry ? { code: rawSt, name: gpciEntry.state, compositeGpciEstimate: gpciEntry.gpci, gpciMultiplier: gpciEntry.gpci } : null,
+      gpciMethodology: "Approximate state composite GPCI estimate (official CMS MPFS uses locality-specific 3-part Work/PE/MP GPCI formulas; CLFS Lab codes remain national 1.0x).",
       foundCount: found.length,
       found,
       notFound,
@@ -108,6 +125,7 @@ export class OracleEngine {
           column1Description: OracleData.BENCHMARKS[pair.column1]?.description || pair.column1,
           column2: pair.column2,
           column2Description: OracleData.BENCHMARKS[pair.column2]?.description || pair.column2,
+          ruleType: pair.ruleType || "CMS NCCI PTP Edit",
           modifierAllowed: pair.modifierAllowed,
           rationale: pair.rationale,
           citation: pair.citation,

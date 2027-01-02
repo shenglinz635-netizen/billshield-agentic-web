@@ -13,21 +13,21 @@
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand-block">
-        <span class="badge-pill">Open Agentic Web · Reusable Public Peer Oracle</span>
+        <span class="badge-pill">Open Agentic Web MVP 0.3 · Second-Origin Integrity &amp; Tamper-Detection Peer</span>
         <h1>FeeBench Oracle</h1>
-        <p class="subtitle">Authoritative public CMS Medicare CPT/HCPCS benchmarks (160+ codes, 50-state GPCI), 30 CMS NCCI bundling edits, 15-state medical-debt &amp; charity-care statutes, and independent second-origin SHA-256 receipt verification.</p>
+        <p class="subtitle">Independent public peer for verifiable medical-bill auditing: <strong>178 CMS CPT/HCPCS Benchmarks</strong>, <strong>50 States + DC GPCI Indices</strong>, <strong>30 CMS NCCI bundling edits</strong>, <strong>15-state medical-debt statutes</strong>, and <strong>second-origin fail-closed SHA-256 integrity verification</strong> — callable by any Open Agentic Website via 6 public read-only bridge actions (<code>callerOrigins: ["*"]</code>).</p>
       </div>
       <div class="header-stats">
         <div class="stat-chip">
-          <span class="stat-value" id="cpt-total-count">160</span>
-          <span class="stat-label">CMS CPT Codes</span>
+          <span class="stat-value" id="cpt-total-count">178</span>
+          <span class="stat-label">CMS CPT/HCPCS Benchmarks</span>
         </div>
         <div class="stat-chip">
           <span class="stat-value" id="ncci-rules-count">30</span>
           <span class="stat-label">NCCI PTP Rules</span>
         </div>
         <div class="stat-chip">
-          <span class="stat-value">51</span>
+          <span class="stat-value">50+DC</span>
           <span class="stat-label">State GPCI Indices</span>
         </div>
         <div class="stat-chip">
@@ -83,7 +83,7 @@
     <section class="grid-two">
       <article class="card">
         <h2>Independent Cross-Origin Receipt Verifier</h2>
-        <p class="muted">Upload or paste a <code>dispute-packet.json</code> exported from <a id="link-billshield-desk" href="https://billshield-desk-shenglin.pages.dev/">BillShield Desk</a> to independently verify its SHA-256 seal on a second origin (fail-closed on any 1-cent edit).</p>
+        <p class="muted">Upload or paste a <code>dispute-packet.json</code> exported from <a id="link-billshield-desk" href="https://billshield-desk-shenglin.pages.dev/">BillShield Desk</a> for <strong>Integrity Verification &amp; Tamper Detection</strong> on a second origin (fail-closed on any +$0.01 edit; verifies snapshot integrity against the sealed hash, not original-bill authenticity or signer identity).</p>
         <form id="receipt-verify-form" class="inline-form">
           <label for="receipt-file-input">Upload <code>dispute-packet.json</code> (optional)</label>
           <input id="receipt-file-input" type="file" accept=".json,application/json">
@@ -93,13 +93,32 @@
             <button type="submit" class="btn-primary">Verify SHA-256 Receipt</button>
           </div>
         </form>
+        <div id="oracle-receipt-card" class="verification-receipt-card" hidden></div>
         <pre id="receipt-verify-result" class="oracle-result" aria-live="polite">Waiting for a BillShield dispute-packet.json receipt.</pre>
       </article>
 
       <article class="card">
-        <h2>Connect Your Agentic Website (5-Line Snippet)</h2>
-        <p class="muted">Any Open Agentic Website can call FeeBench Oracle across origins after visitor consent — zero API keys or server code required.</p>
-        <pre id="oracle-connect-snippet" class="oracle-result">// 1. agent-manifest.json
+        <div class="section-head" style="margin-bottom:6px">
+          <h2>Public Action Bridge &amp; 5-Line Connect</h2>
+          <span class="bridge-origin-pill">callerOrigins: ["*"] · 6 Read-Only Actions</span>
+        </div>
+        <p class="muted">Any Open Agentic Website can invoke FeeBench Oracle across origins via <code>nsdeploy-actions-v1</code> after visitor consent — zero API keys or server code required.</p>
+        <div class="bridge-catalog-grid" aria-label="Public bridge actions preview">
+          <div class="bridge-chip"><code>get_oracle_catalog</code><span>Catalog &amp; .gov sources</span></div>
+          <div class="bridge-chip"><code>lookup_cpt_benchmark</code><span>178 CPTs · 50 States + DC GPCI</span></div>
+          <div class="bridge-chip"><code>check_ncci_pairs</code><span>30 CMS NCCI PTP edits</span></div>
+          <div class="bridge-chip"><code>check_federal_protections</code><span>No Surprises Act &amp; 501(r)</span></div>
+          <div class="bridge-chip"><code>check_state_protections</code><span>15-state debt/charity laws</span></div>
+          <div class="bridge-chip"><code>verify_receipt_json</code><span>Fail-closed SHA-256 verify</span></div>
+        </div>
+        <div class="bridge-try-bar">
+          <button type="button" id="btn-try-bridge-read" class="btn-primary">Try Live Bridge Read (nsdeploy-actions-v1)</button>
+          <span class="bridge-hint">Opens real hidden <code>bridge/action-bridge.html</code> iframe &amp; runs <code>lookup_cpt_benchmark</code> (CA · 43239, 43235, A0427)</span>
+        </div>
+        <pre id="bridge-live-result" class="oracle-result" aria-live="polite">Click "Try Live Bridge Read" to run a real MessageChannel handshake against bridge/action-bridge.html right in your browser.</pre>
+        <details class="snippet-disclosure">
+          <summary>View 5-Line Integration Snippet for Your Agentic Website</summary>
+          <pre id="oracle-connect-snippet" class="oracle-result">// 1. agent-manifest.json
 "allowed_peers": ["&lt;FEEBENCH_ORIGIN&gt;"]
 
 // 2. your_network.hocon
@@ -109,13 +128,14 @@
 // 6 public read-only bridge actions (callerOrigins: ["*"]):
 // get_oracle_catalog, lookup_cpt_benchmark, check_ncci_pairs,
 // check_federal_protections, check_state_protections, verify_receipt_json</pre>
+        </details>
       </article>
     </section>
 
     <section class="card">
       <div class="section-head">
         <div>
-          <h2>CMS Medicare CPT/HCPCS Reference Table (160+ Codes)</h2>
+          <h2>CMS Medicare CPT/HCPCS Reference Table (178 Codes)</h2>
           <p class="muted" id="cpt-match-count">Loading catalog…</p>
         </div>
         <div class="filter-controls">
@@ -147,12 +167,12 @@
           <tbody id="cpt-table-body"></tbody>
         </table>
       </div>
-      <p class="footnote">Primary sources: <a href="https://www.cms.gov/medicare/physician-fee-schedule/search" target="_blank" rel="noopener">CMS MPFS &amp; GPCI</a> · <a href="https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits" target="_blank" rel="noopener">CMS NCCI PTP Edits</a> · <a href="https://www.cms.gov/nosurprises" target="_blank" rel="noopener">CMS No Surprises Act</a> · <a href="https://www.irs.gov/charities-non-profits/financial-assistance-policy-and-emergency-medical-care-policy-section-501r4" target="_blank" rel="noopener">IRS § 501(r)(4)</a>.</p>
+      <p class="footnote">Primary sources (2026 baseline estimates; Medicare rates are public reference benchmarks, not commercial insurer contract rates): <a href="https://www.cms.gov/medicare/physician-fee-schedule/search" target="_blank" rel="noopener">CMS MPFS &amp; GPCI</a> · <a href="https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits" target="_blank" rel="noopener">CMS NCCI PTP Edits</a> · <a href="https://www.cms.gov/nosurprises" target="_blank" rel="noopener">CMS No Surprises Act</a> · <a href="https://www.irs.gov/charities-non-profits/financial-assistance-policy-and-emergency-medical-care-policy-section-501r4" target="_blank" rel="noopener">IRS § 501(r)(4)</a>. Short plain-language procedure labels are for educational reference; CPT® is a registered trademark of the American Medical Association.</p>
     </section>
 
     <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading">Ask FeeBench Oracle</h2>
-      <p>Query 160+ CMS Medicare benchmarks with 50-state GPCI multipliers, check 30 CMS NCCI bundling edits, cite federal &amp; state medical billing laws, or verify a BillShield SHA-256 receipt.</p>
+      <p>Query 178 CMS CPT/HCPCS benchmarks with 50 States + DC GPCI indices, check 30 CMS NCCI bundling edits, cite federal &amp; state medical billing laws, or verify a BillShield SHA-256 integrity receipt.</p>
       <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. Never paste private patient names, MRNs, or income here.</p>
       <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the lookup explorer directly.</p>
       <div id="agent-app">

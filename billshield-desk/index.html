@@ -13,9 +13,9 @@
   <header class="hero">
     <div class="container hero-inner">
       <div class="hero-copy">
-        <span class="eyebrow">Open Agentic Web MVP 0.3 · Verifiable Zero-Server Privacy</span>
+        <span class="eyebrow">Open Agentic Web MVP 0.3 · No BillShield-Operated Backend · Browser-Local by Design</span>
         <h1>BillShield Desk</h1>
-        <p class="hero-subtitle">Audit hospital bills privately in your browser — <strong>zero backend, zero PII uploads, fail-closed SHA-256 verification</strong>. Name, MRN, and raw household income never leave tab RAM or reach any LLM tool; extended CMS rates &amp; state laws query <a id="link-feebench-oracle" href="https://feebench-oracle-shenglin.pages.dev/" class="hero-link">FeeBench Oracle</a> (Origin B) only after your Consent Card.</p>
+        <p class="hero-subtitle">No BillShield-operated backend. No raw patient identity uploads. Audit an itemized hospital bill privately in your browser — spot duplicates, NCCI unbundling, and Medicare reference gaps locally, then verify 178 CMS benchmarks &amp; state laws on <a id="link-feebench-oracle" href="https://feebench-oracle-shenglin.pages.dev/" class="hero-link">FeeBench Oracle</a> (Origin B) only after your Consent Card.</p>
         <div class="spine-strip" aria-label="Verifiable audit workflow">
           <span class="spine-step"><strong>1.</strong> Redact &amp; Audit Locally</span>
           <span class="spine-arrow">→</span>
@@ -228,7 +228,7 @@
               <pre id="xray-local-only"></pre>
             </div>
             <div class="xray-block xray-outbound">
-              <span class="xray-tag">Outbound Peer Preview (&lt;140 chars · Zero PII)</span>
+              <span class="xray-tag">Outbound Peer Preview (&lt;140 chars · No Direct PII)</span>
               <pre id="xray-outbound-peer"></pre>
             </div>
           </article>
@@ -255,6 +255,7 @@
 
           <div id="receipt-panel" class="receipt-panel">
             <div id="receipt-status" class="receipt-badge receipt-empty">No sealed receipt yet.</div>
+            <div id="receipt-card" class="verification-receipt-card" hidden></div>
             <pre id="receipt-details" class="receipt-details"></pre>
             <div class="receipt-actions">
               <button type="button" id="btn-tamper-test" class="btn-danger-outline">Simulate +$0.01 Tamper</button>
@@ -314,12 +315,12 @@
             <p>Even after the federal <strong>No Surprises Act</strong> (42 U.S.C. § 300gg-111), patients still face opaque CPT unbundling, 7x–18x hospital markups, and a patchwork of state laws — from California's <strong>SB 1061</strong> credit-reporting ban and <strong>AB 1020</strong> 400%-FPL charity care to New York's Hospital Financial Assistance Law. Auditing shouldn't require uploading your SSN and diagnoses to a centralized AI startup.</p>
           </div>
           <div class="trust-item">
-            <span class="trust-tag">3-Party Threat Model</span>
-            <h3>Who We Defend Against</h3>
+            <span class="trust-tag">3-Party Threat Model &amp; Boundaries</span>
+            <h3>Who We Defend Against (and Honest Limits)</h3>
             <ul class="trust-list">
-              <li><strong>Hospital billing opacity:</strong> Deterministic CMS/NCCI rules locally + 178-code, 51-state GPCI independent peer oracle.</li>
-              <li><strong>Your own BYOK LLM provider:</strong> Patient name, MRN, and raw dollar income are <em>architecturally excluded from LLM tools</em> — only an anonymized FPL band is visible.</li>
-              <li><strong>Cross-origin leakage &amp; tampering:</strong> Default-deny <code>sly_data</code>, &lt;140-char zero-PII Consent Card, and second-origin SHA-256 verification.</li>
+              <li><strong>Hospital billing opacity:</strong> Deterministic CMS/NCCI rules locally + 178 CMS CPT/HCPCS benchmarks and CMS GPCI coverage across 50 U.S. states + Washington, D.C. on Origin B (Medicare rates are public reference estimates, not contracted commercial insurer prices).</li>
+              <li><strong>Your own BYOK LLM provider:</strong> Direct patient identifiers (name, SSN, DOB, MRN/account, phone, email, address) and raw dollar income are redacted locally and <em>structurally excluded from LLM tools</em>. Note that CPT codes, service dates, diagnoses, and free-text clinical descriptions remain sensitive medical context sent only to the BYOK provider you choose; regex redaction cannot catch every free-text medical note, so always review the preview and avoid typing personal details into chat.</li>
+              <li><strong>Cross-origin leakage &amp; post-seal edits:</strong> Default-deny <code>sly_data</code>, &lt;140-char Consent Card, and <strong>Integrity Verification &amp; Tamper Detection (SHA-256)</strong> verified fail-closed on Origin B against the hash recorded in your dispute letter — confirming bit-exact integrity, not original-bill authenticity or signer legal identity.</li>
             </ul>
           </div>
           <div class="trust-item">
@@ -330,7 +331,7 @@
           <div class="trust-item">
             <span class="trust-tag">Honest Trade-Offs</span>
             <h3>What We Deliberately Gave Up</h3>
-            <p>We intentionally skipped cloud PDF OCR, server-side bill history, and hosted AI memory. Giving up cloud convenience buys a strict structural guarantee: <strong>even we, the operators of BillShield Desk, can never see, store, or monetize your hospital bill or household income</strong>.</p>
+            <p><strong>No BillShield backend. No raw patient PII uploads. Browser-local by design.</strong> We intentionally skipped cloud PDF OCR, server-side bill history, and hosted AI memory so BillShield operates zero servers or databases storing your hospital bill or household income.</p>
           </div>
         </div>
       </details>

@@ -164,3 +164,77 @@ test("scrubs PII patterns cleanly from outbound text", () => {
   assert.ok(!res.sanitized.includes("123-45-6789"));
   assert.ok(res.sanitized.includes("99285"));
 });
+
+test("NCCI PTP edits reject -76/-77 bypass modifiers (CMS prohibition) while allowing -59/-XE when permitted", () => {
+  // 96374 / 96360 has modifierAllowed: true; -76 must NOT bypass NCCI PTP edit
+  const mod76 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "96374", billedUsd: 400 },
+      { lineId: "L2", date: "2026-12-14", code: "96360", modifier: "76", billedUsd: 250 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  assert.ok(mod76.findings.some((f) => f.kind === "ncci_unbundling" && f.codes.includes("96360")));
+
+  const mod77 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "96374", billedUsd: 400 },
+      { lineId: "L2", date: "2026-12-14", code: "96360", modifier: "77", billedUsd: 250 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  assert.ok(mod77.findings.some((f) => f.kind === "ncci_unbundling" && f.codes.includes("96360")));
+
+  const mod59 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "96374", billedUsd: 400 },
+      { lineId: "L2", date: "2026-12-14", code: "96360", modifier: "59", billedUsd: 250 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  assert.ok(!mod59.findings.some((f) => f.kind === "ncci_unbundling"));
+});
+
+test("Federal NSA separates air ambulance (42 U.S.C. 300gg-112) from ground ambulance exclusion", () => {
+  const groundOnly = auditMedicalBill({
+    lines: [{ lineId: "L1", date: "2026-12-14", code: "A0427", providerNetwork: "out-of-network", billedUsd: 2650 }],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+    context: { stateCode: "CA", isEmergency: false, inNetworkFacility: true },
+  });
+  assert.equal(groundOnly.noSurprisesAct.protected, false);
+  assert.ok(groundOnly.findings.some((f) => f.id === "STATE_GROUND_AMBULANCE_NOTE"));
+
+  const airOnly = auditMedicalBill({
+    lines: [{ lineId: "L1", date: "2026-12-14", code: "A0430", providerNetwork: "out-of-network", billedUsd: 28000 }],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+    context: { stateCode: "CA", isEmergency: false, inNetworkFacility: false },
+  });
+  assert.equal(airOnly.noSurprisesAct.protected, true);
+  assert.ok(airOnly.findings.some((f) => f.id === "nsa_air_ambulance" && f.citation.includes("300gg-112")));
+});
+
+test("verifyAuditReceipt fails closed on missing/invalid schemaVersion or required fields", async () => {
+  const valid = await sealAuditReceipt({ facilityName: "Mercy", totalBilledUsd: 500 });
+  assert.equal((await verifyAuditReceipt(valid)).valid, true);
+
+  const badSchema = await sealAuditReceipt({
+    schemaVersion: "evil/v99",
+    facilityName: "Mercy",
+    totalBilledUsd: 500,
+  });
+  const resSchema = await verifyAuditReceipt(badSchema);
+  assert.equal(resSchema.valid, false);
+  assert.match(resSchema.reason, /schemaVersion/i);
+
+  const piiTrue = await sealAuditReceipt({
+    facilityName: "Mercy",
+    totalBilledUsd: 500,
+    piiIncludedInHash: true,
+  });
+  assert.equal((await verifyAuditReceipt(piiTrue)).valid, false);
+});

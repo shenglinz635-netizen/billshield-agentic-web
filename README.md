@@ -1,16 +1,59 @@
 # BillShield Desk + FeeBench Oracle
 
-**Verifiable, Privacy-First Medical Bill Auditing on the Open Agentic Web (MVP Profile 0.3)**
+**The Open Agentic Medical-Bill Auditor with Second-Origin Fail-Closed Verification**
 
-> **Live Deployed Origins**
+> **No BillShield backend. No raw patient PII uploads. Browser-local by design.**
+> Rather than just checking medical bills locally, **BillShield Desk + FeeBench Oracle** turns patient privacy and audit integrity into a **two-origin verifiable architecture** on the Open Agentic Web (MVP Profile 0.3). BillShield operates zero backend servers, strips direct patient identifiers locally and excludes patient name, MRN, and raw household income from LLM tools, queries an independent public oracle only after a `<140`-character Consent Card, and seals **SHA-256 integrity receipts** verified **fail-closed** on Origin B for tamper detection.
+>
 > - **Origin A — BillShield Desk (Patient Audit Workbench + 2-Agent Co-Pilot):** https://billshield-desk-shenglin.pages.dev/
-> - **Origin B — FeeBench Oracle (Reusable Public CMS / NCCI / State Law & Receipt Verifier):** https://feebench-oracle-shenglin.pages.dev/
+> - **Origin B — FeeBench Oracle (Reusable Public CMS/NCCI/State Law Peer & Fail-Closed Verifier):** https://feebench-oracle-shenglin.pages.dev/
+
+---
+
+## 60-Second Live Reproduction Path (Zero CLI · Zero API Key Needed)
+
+Judges can verify every privacy, cross-origin, and cryptographic claim directly in a browser in under 60 seconds:
+
+1. **Local PII Redaction & Deterministic Audit (Origin A):** Open [BillShield Desk](https://billshield-desk-shenglin.pages.dev/), click **`Load Messy Bill With PII`**, inspect SSN / MRN / DOB / Patient Name / Account ID redacted locally in the preview, and click **`Scrub PII & Import Lines`** — observe the built-in California demo scenario audit, interactive SVG Medicare comparison chart, and Cross-Origin Privacy X-Ray.
+2. **SHA-256 Integrity Seal & Export (Origin A):** Scroll to Section 5, click **`Seal Dispute Packet (SHA-256)`**, then click **`Export dispute-packet.json`** and **`Export +$0.01 Tampered JSON`** (notice the Receipt ID and SHA-256 hash auto-embed into the formal dispute letter).
+3. **Second-Origin Fail-Closed Integrity Verification (Origin B):** Open [FeeBench Oracle](https://feebench-oracle-shenglin.pages.dev/), upload the genuine `dispute-packet.json` under *Independent Cross-Origin Receipt Verifier* → **`VERIFIED INTACT BY SECOND ORIGIN`** (0-byte drift, no direct PII in digest). Then upload the `+$0.01` tampered JSON → **`FAIL-CLOSED: TAMPER DETECTED`**.
+4. **Live Public Action Bridge Runtime Proof (Origin B):** On [FeeBench Oracle](https://feebench-oracle-shenglin.pages.dev/), click **`Try Live Bridge Read (nsdeploy-actions-v1)`** — watch a real hidden `bridge/action-bridge.html` iframe complete a `MessageChannel` handshake, discover all 6 public read-only actions (`callerOrigins: ["*"]`), and return live California GPCI benchmarks (`43239`, `43235`, `A0427`) in milliseconds.
+
+*(Optional BYOK live LLM verification: paste any Otari / DeepSeek / OpenRouter / OpenAI / Gemini key in `⚙ AI model settings` on Origin A and click **`Verify on FeeBench Oracle →`** to see the live `<140`-char Consent Card, then **`Seal Dispute Packet`** to see `dispute_sealer`'s version-locked confirmation modal.)*
+
+---
+
+## Stage One Conformance — Verified (`Result: PASS`, 0 FAIL / 0 WARN)
+
+Verified on **January 2, 2027** against **Open Agentic Web MVP Profile 0.3** using official `cognizant-ai-labs/agentic-web/conformance/check_site.mjs` (Node.js v24.19.0, Edge/Chromium 159.0.4402.78):
+
+```text
+=== Origin A: https://billshield-desk-shenglin.pages.dev/ ===
+Read: agent-manifest.json (200), links.json (200), billshield_desk.network.json (200)
+PASS  S1/S2 site.url & site.https (HTTPS)
+PASS  M1..M5 manifest.read, CORS ("*"), networks (2 agents: billshield_concierge, dispute_sealer), router, allowed_peers (1)
+PASS  L1 links.read | N1..N12 network CORS ("*"), data_only, references, HTTPS partner URL, grounded actions, named sly_data allowlist
+PASS  F1 files.secrets (0 API keys in public files) | R1 runtime.reference
+PASS  P1 page.runs (13 model requests across billshield_concierge + dispute_sealer)
+PASS  P3 page.grounded (website_get_bill_state called & returned)
+PASS  P4 page.asks (website_seal_dispute_packet opened confirmation dialog first; Decline blocked write)
+PASS  P5 page.partner (Consent Card opened before contacting feebench_oracle; Decline sent nothing)
+PASS  P6 page.key (visitor key went only to model router)
+Result: PASS. The files and the page meet the Stage 1 criteria. (0 FAIL, 0 WARN; --scripted-only)
+
+=== Origin B: https://feebench-oracle-shenglin.pages.dev/ ===
+Read: agent-manifest.json (200), links.json (200), feebench_oracle.network.json (200)
+PASS  S1/S2 site.url & site.https (HTTPS)
+PASS  M1..M5 manifest.read, CORS ("*"), networks (feebench_oracle_assistant, 7 tools), router, peer_policy
+PASS  L1 links.read | N1..N12 network CORS ("*"), data_only, grounded actions, deny-by-default sly_data
+PASS  F1 files.secrets (0 API keys in public files) | R1 runtime.reference
+PASS  P1 page.runs (10 model requests) | P3 page.grounded | P5 page.partner | P6 page.key
+Result: PASS. The files and the page meet the Stage 1 criteria. (0 FAIL, 0 WARN; --scripted-only)
+```
 
 ---
 
 ## The Verifiable Privacy Spine
-
-Every audit in BillShield Desk follows a single verifiable chain from raw hospital bill to cryptographic proof:
 
 ```text
 1. Local Redact & Audit  ──▶  2. Consent Card (<140 chars, 0 PII)  ──▶  3. Least-Privilege SHA-256 Seal  ──▶  4. Second-Origin Fail-Closed Verify
@@ -21,10 +64,7 @@ Every audit in BillShield Desk follows a single verifiable chain from raw hospit
 
 ## Why This Matters (Policy Context)
 
-Over 100 million Americans carry medical debt — even after the federal **No Surprises Act** (`42 U.S.C. § 300gg-111`) banned balance billing for emergency and out-of-network ancillary care. In practice, enforcement still breaks down for three reasons:
-1. **Billing opacity**: Hospital itemized statements routinely contain duplicate CPT codes, CMS NCCI unbundled lab/procedure pairs, and 7x–18x markups over Medicare rates.
-2. **Federal vs. state statutory fragmentation**: Federal rules set a floor, while stronger protections live at the state level — such as California's **SB 1061** (banning medical debt from consumer credit reports), **AB 1020** (400%-FPL charity care), **AB 716** (ground ambulance cap), New York's **HFAL**, and Colorado's **HB 23-1126**.
-3. **The privacy trap**: Patients shouldn't have to upload their SSN, medical record number, diagnoses, and household income to a centralized cloud AI startup just to find out whether a hospital overcharged them.
+According to the [KFF Health Care Debt Survey](https://www.kff.org/health-costs/report/kff-health-care-debt-survey/), roughly **100 million U.S. adults** carry health care debt — even after the federal **No Surprises Act** (`42 U.S.C. § 300gg-111`, [cms.gov/nosurprises](https://www.cms.gov/nosurprises)) banned balance billing for emergency and out-of-network ancillary care. Enforcement still breaks down because hospital itemized statements are opaque (Medicare benchmarks serve as public reference points for spotting potential overcharges, not commercial insurer contract prices), ground ambulances are excluded from federal NSA protections and depend on state statutes (such as California's **AB 716**, **SB 1061** credit-reporting ban, and **AB 1020** 400%-FPL charity care at [hcai.ca.gov](https://hcai.ca.gov/affordability/hospital-fair-billing-program/), New York's **HFAL**, and Colorado's **HB 23-1126**), and patients should not have to upload direct personal identifiers and household income to a centralized cloud server just to audit a bill.
 
 ---
 
@@ -32,47 +72,47 @@ Over 100 million Americans carry medical debt — even after the federal **No Su
 
 | Adversary / Risk Surface | How BillShield Desk + FeeBench Oracle Defend |
 | --- | --- |
-| **1. Hospital billing opacity & unlawful charges** | Deterministic browser-local audit catches duplicates, core NCCI pairs, No Surprises Act violations, and IRS § 501(r) charity care immediately (zero AI key needed); **FeeBench Oracle** adds 178 CMS CPT/HCPCS benchmarks, 30 CMS NCCI edits, 51-state CMS GPCI multipliers, and 15-state statutes. |
-| **2. Your own BYOK LLM provider** | **Privacy by Architecture**: Patient name, hospital account/MRN, and raw dollar household income are **intentionally excluded from LLM tools**. They stay strictly in browser tab RAM (`Privacy Vault`), and the assistant sees only an anonymized FPL band (e.g. `≤200% FPL`). |
-| **3. Cross-origin leakage & post-audit tampering** | `sly_data` is deny-by-default across origins; every peer call requires an explicit `<140`-character zero-PII **Consent Card**; sealed `dispute-packet.json` receipts carry zero PII and verify **fail-closed** on a separate origin (`FeeBench Oracle`), rejecting even a `+$0.01` edit. |
+| **1. Hospital billing opacity & unlawful charges** | Deterministic browser-local audit catches duplicates, core NCCI pairs, No Surprises Act protections (accurately excluding ground ambulances, which rely on state laws like CA AB 716), and IRS § 501(r) charity care immediately (zero AI key needed); **FeeBench Oracle** adds **178 CMS CPT/HCPCS Benchmarks** (2026 reference baseline — not commercial insurer contract rates), **30 CMS NCCI edits**, **50 States + DC GPCI Indices**, and **15-state statutes**. |
+| **2. Your own BYOK LLM provider** | **Explicit Privacy Boundary**: No BillShield-operated backend exists; direct patient identifiers (name, SSN, DOB, MRN/account, phone, email, street address) and raw dollar household income are redacted locally and **structurally excluded from LLM tools** (tab RAM only; assistant sees only an anonymized FPL band). CPT procedure codes and service dates remain sensitive clinical context processed only by the third-party BYOK LLM provider you choose. Regex redaction is best-effort defense-in-depth — always review the preview and avoid manually typing personal names or income into chat. |
+| **3. Cross-origin leakage & post-seal edits** | `sly_data` is deny-by-default across origins; every peer call requires an explicit `<140`-character Consent Card (no direct patient PII); sealed `dispute-packet.json` receipts provide **Integrity Verification & Tamper Detection (SHA-256)** verified **fail-closed** on Origin B against the hash recorded in your dispute letter — confirming bit-exact snapshot integrity, not original-bill authenticity or signer legal identity. |
 
 ---
 
-## Dual-Agent Least-Privilege & Fail-Closed Philosophy
+## Dual-Agent Least-Privilege, Fail-Closed Philosophy & Honest Trade-Offs
 
-- **Privilege Separation**: `billshield_concierge` (front agent) can read anonymized bill summaries and ask `FeeBench Oracle` after visitor consent, but **has zero write permissions to seal dispute packets**. Only the isolated specialist `dispute_sealer` holds `website_seal_dispute_packet`, guarded by optimistic `expectedVersion` locking and a human-readable confirmation modal.
-- **Fail-Closed Guarantee**: Rather than guessing "probably safe," BillShield refuses any seal when bill state drifted mid-flight (`expectedVersion` mismatch), refuses cross-origin transfer without explicit Consent Card approval, and rejects any receipt whose recomputed Web Crypto SHA-256 hash differs by even 1 cent.
-- **Honest Engineering Trade-Offs**: We intentionally gave up cloud PDF OCR, server-side bill history, and hosted AI memory. Trading away cloud convenience delivers a structural guarantee: **even we—the operators of BillShield Desk—can never see, store, or leak your medical bill or income**.
+- **Least-Privilege Separation**: `billshield_concierge` can read anonymized bill state and request `FeeBench Oracle` after consent, but **cannot execute irreversible writes**. Only `dispute_sealer` holds `website_seal_dispute_packet`, guarded by optimistic `expectedVersion` locking and a human-readable confirmation modal.
+- **Fail-Closed Philosophy**: When a bill changes mid-flight (`expectedVersion` mismatch) or a sealed receipt drifts by even `+$0.01`, BillShield refuses rather than guessing "probably safe."
+- **Honest Engineering Trade-Offs**: We deliberately gave up cloud PDF OCR, server-side bill history, and hosted AI memory so that **BillShield Desk operates zero backend servers or databases storing your medical bill or income**.
+- **Data Scope & Attribution**: CMS Medicare rates (2026 MPFS/OPPS baseline) and NCCI PTP edits are informational reference benchmarks for audit triage — not contracted commercial insurer rates or legal advice. Short plain-language procedure labels are used for educational reference; CPT® is a registered trademark of the American Medical Association.
 
 ---
 
-## Architecture & Components
+## Build Timeline Evidence (Within Contest Window: Nov 11, 2026 – Jan 11, 2027)
+
+All code, tests, deployments, and demo assets were authored inside the official Open Agentic Web Challenge window:
+
+| Commit | Timestamp (UTC+8) | Milestone |
+| --- | --- | --- |
+| `6013627` | 2027-01-01 21:07 | Initial commit: `billshield-core`, two-origin `billshield-desk` + `feebench-oracle`, 2-agent HOCON network, Consent Card, SHA-256 sealing & 23 Node tests |
+| `a7044a5` | 2027-01-01 21:47 | Deployed dual Cloudflare Pages HTTPS origins, switched peer URLs & verified zero `localhost` references |
+| `69b7dae` | 2027-01-01 22:39 | Fixed chat slot `min-height` layout, verified Stage 1 conformance PASS on both HTTPS origins, recorded live 1080p demo |
+| `11f2cb3` | 2027-01-02 14:19 | First-fold verifiable privacy spine, enlarged KPIs, upgraded SVG benchmark chart, policy/threat-model/fail-closed drawer |
+| `b38ba6c` | 2027-01-02 14:39 | Added MIT `LICENSE` + live `nsdeploy-actions-v1` Action Bridge caller preview & tester on FeeBench Oracle |
+
+---
+
+## Architecture & Local Verification (Node.js 22+)
 
 | Component | Path | Purpose |
 | --- | --- | --- |
-| **BillShield Desk** (Origin A) | `billshield-desk/` | Split-screen workbench + sticky 2-agent Co-Pilot (`billshield_concierge` + `dispute_sealer`), local raw-bill/CSV parser with live PII redactor, interactive SVG Medicare comparison chart, Browser-Local Privacy Vault, Cross-Origin Privacy X-Ray, downloadable zero-PII SHA-256 `dispute-packet.json` + formal dispute letter, and public read-only Action Bridge (`callerOrigins: ["*"]`). |
-| **FeeBench Oracle** (Origin B) | `feebench-oracle/` | Independent reusable public Open Agentic Website (`feebench_oracle_assistant`) publishing **178 CMS Medicare CPT/HCPCS benchmarks**, **30 CMS NCCI PTP bundling edits**, **51 U.S. state/DC CMS GPCI multipliers**, **15-state medical-debt/charity-care/surprise-billing statutes**, a **second-origin SHA-256 receipt verifier**, and a 5-line community integration snippet. Shares **6 public read-only bridge actions** (`callerOrigins: ["*"]`). |
-| **`billshield-core`** | `packages/billshield-core/` | Single-source zero-dependency MIT ESM library (Browser + Node 22+) synced byte-for-byte into both sites (`scripts/sync_core.mjs --check` enforced in `npm test`). |
-| **Scripts** | `scripts/` | `sync_core.mjs` (drift prevention), `set_peer_urls.mjs` (localhost ↔ production HTTPS switcher), and `record_demo.mjs` (1080p Playwright demo director). |
-
----
-
-## Local Run & Verification (Node.js 22+)
+| **BillShield Desk** (Origin A) | `billshield-desk/` | Split-screen workbench + sticky 2-agent Co-Pilot (`billshield_concierge` + `dispute_sealer`), local raw-bill/CSV PII redactor, interactive SVG Medicare chart, Browser-Local Privacy Vault, Cross-Origin Privacy X-Ray, downloadable zero-PII SHA-256 `dispute-packet.json` + dispute letter, and public read-only Action Bridge (`callerOrigins: ["*"]`). |
+| **FeeBench Oracle** (Origin B) | `feebench-oracle/` | Reusable public Open Agentic Website publishing **178 CMS CPT/HCPCS Benchmarks**, **30 CMS NCCI PTP edits**, **50 States + DC GPCI Indices**, **15-state statutes**, a **second-origin fail-closed SHA-256 integrity verifier**, and an interactive **Live Action Bridge Tester** (`callerOrigins: ["*"]`, 6 public read-only actions). |
+| **`billshield-core`** | `packages/billshield-core/` | Single-source zero-dependency MIT ESM library synced byte-for-byte into both sites (`scripts/sync_core.mjs --check`). |
 
 ```shell
-# 1. Run drift check + all 23 unit & integration tests
+# Run byte-for-byte sync check + all 23 unit & integration tests
 npm test
-
-# 2. Serve both sites on separate loopback hostnames
-node <AGENTIC_WEB_REPO>/skills/agentify-website/scripts/serve_site.mjs billshield-desk --port 8080 --open-as 127.0.0.1
-node <AGENTIC_WEB_REPO>/skills/agentify-website/scripts/serve_site.mjs feebench-oracle --port 8081 --open-as localhost
-
-# 3. Official Stage 1 Conformance Check on live HTTPS origins
-node <AGENTIC_WEB_REPO>/conformance/check_site.mjs https://billshield-desk-shenglin.pages.dev/
-node <AGENTIC_WEB_REPO>/conformance/check_site.mjs https://feebench-oracle-shenglin.pages.dev/
 ```
-
----
 
 ## License
 MIT (unchanged browser runtime in `runtime/` is Apache-2.0 per `runtime/LICENSE.txt`).

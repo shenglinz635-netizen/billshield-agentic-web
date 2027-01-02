@@ -327,9 +327,9 @@ export class OracleData {
     { column1: "43239", column2: "43235", modifierAllowed: false, rationale: "Upper GI endoscopy with biopsy (43239) includes diagnostic EGD (43235) during the same session.", citation: "CMS NCCI Ch. VI (43239 / 43235)" },
     { column1: "45385", column2: "45378", modifierAllowed: false, rationale: "Colonoscopy with snare polypectomy (45385) includes diagnostic colonoscopy (45378).", citation: "CMS NCCI Ch. VI (45385 / 45378)" },
     { column1: "45380", column2: "45378", modifierAllowed: false, rationale: "Colonoscopy with biopsy (45380) includes diagnostic colonoscopy (45378).", citation: "CMS NCCI Ch. VI (45380 / 45378)" },
-    { column1: "99285", column2: "36415", modifierAllowed: true, rationale: "Routine hospital ED venipuncture (36415) is packaged into ED facility services unless documented as an independent lab draw.", citation: "CMS OPPS Packaging Rules (36415)" },
-    { column1: "96374", column2: "96360", modifierAllowed: true, rationale: "Concurrent IV hydration (96360) cannot be billed separately with initial IV push (96374) unless separate start/stop times exceed 31 minutes.", citation: "CMS NCCI PTP 96374 / 96360" },
-    { column1: "29881", column2: "99070", modifierAllowed: false, rationale: "Routine surgical trays and supplies (99070) have Medicare Status B (always bundled into primary surgery).", citation: "CMS MPFS Status Indicator B (99070)" },
+    { column1: "99285", column2: "36415", ruleType: "CMS OPPS Packaging", modifierAllowed: true, rationale: "Routine hospital ED venipuncture (36415) is packaged into ED facility services unless documented as an independent lab draw.", citation: "CMS OPPS Packaging Rules (36415)" },
+    { column1: "96374", column2: "96360", ruleType: "CMS NCCI PTP Edit", modifierAllowed: true, rationale: "Concurrent IV hydration (96360) cannot be billed separately with initial IV push (96374) unless separate start/stop times exceed 31 minutes.", citation: "CMS NCCI PTP 96374 / 96360" },
+    { column1: "29881", column2: "99070", ruleType: "CMS MPFS Status B (Bundled)", modifierAllowed: false, rationale: "Routine surgical trays and supplies (99070) have Medicare Status B (always bundled into primary surgery).", citation: "CMS MPFS Status Indicator B (99070)" },
   ]);
 
   static FEDERAL_CLAUSES = Object.freeze({

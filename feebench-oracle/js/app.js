@@ -42,6 +42,7 @@ export class App {
     const stateLawForm = document.getElementById("state-law-form");
     const verifyForm = document.getElementById("receipt-verify-form");
     const verifyFile = document.getElementById("receipt-file-input");
+    const tryBridgeBtn = document.getElementById("btn-try-bridge-read");
 
     if (searchInput) {
       searchInput.addEventListener("input", () => {
@@ -94,13 +95,59 @@ export class App {
         await this.runReceiptVerificationOnPage(text);
       });
     }
+    if (tryBridgeBtn) {
+      tryBridgeBtn.addEventListener("click", async () => {
+        await this.runLiveBridgeDemo();
+      });
+    }
+  }
+
+  async runLiveBridgeDemo() {
+    const out = document.getElementById("bridge-live-result");
+    const btn = document.getElementById("btn-try-bridge-read");
+    if (!out) return;
+    if (btn) btn.disabled = true;
+    out.textContent = "Connecting to ./bridge/action-bridge.html via nsdeploy-actions-v1 MessageChannel…";
+    out.className = "oracle-result";
+    const t0 = performance.now();
+    let client = null;
+    try {
+      const { ActionBridgeClient } = await import("../runtime/action-transport.js");
+      const bridgeUrl = new URL("./bridge/action-bridge.html", window.location.href).href;
+      client = new ActionBridgeClient(bridgeUrl, "FeeBench Oracle");
+      await client.connect(false);
+      const catalog = await client.request("catalog");
+      const payload = { codes: ["43239", "43235", "A0427"], stateCode: "CA" };
+      const res = await client.request("execute", {
+        name: "lookup_cpt_benchmark",
+        args: payload,
+        requestId: `bridge-preview-${Date.now()}`,
+        slyData: {},
+      });
+      const elapsedMs = Math.round(performance.now() - t0);
+      const rows = (res?.found || []).map((m) => `  - ${m.code}: CA GPCI Ref ${m.adjustedMedicareFormatted} (${m.description})`);
+      out.textContent = [
+        `LIVE ACTION BRIDGE OK (${elapsedMs} ms) · protocol: nsdeploy-actions-v1`,
+        `Bridge URL: ${bridgeUrl}`,
+        `Caller Origin: ${window.location.origin} · Discovered Public Actions: ${catalog.length} (callerOrigins: ["*"])`,
+        `Action Called: lookup_cpt_benchmark(${JSON.stringify(payload)})`,
+        ...rows,
+      ].join("\n");
+      out.className = "oracle-result oracle-result-ok";
+    } catch (err) {
+      out.textContent = `Bridge test error: ${err?.message || String(err)}`;
+      out.className = "oracle-result oracle-result-alert";
+    } finally {
+      if (client) client.dispose();
+      if (btn) btn.disabled = false;
+    }
   }
 
   getPageFacts() {
     const billshieldLink = document.getElementById("link-billshield-desk");
     return {
       siteTitle: "FeeBench Oracle",
-      purpose: "Independent public CMS Medicare CPT/HCPCS benchmark (160+ codes, 50-state GPCI), 30-rule NCCI bundling edit, federal & 15-state patient-protection statutory oracle, and independent SHA-256 receipt verifier.",
+      purpose: "Independent public CMS Medicare CPT/HCPCS benchmark (178 codes, 50 States + DC GPCI), 30-rule NCCI bundling edit, federal & 15-state patient-protection statutory oracle, and second-origin SHA-256 integrity verifier.",
       privacyNotice: document.getElementById("oracle-privacy-note")?.textContent.trim() || "Public medical code and statutory rules only. Never send patient names, MRNs, or income.",
       billshieldDeskUrl: billshieldLink ? billshieldLink.getAttribute("href") : "",
       datasetSha256: this.datasetHash || null,
@@ -226,15 +273,44 @@ export class App {
 
   async runReceiptVerificationOnPage(rawText) {
     const out = document.getElementById("receipt-verify-result");
+    const cardEl = document.getElementById("oracle-receipt-card");
     if (!out) return;
     const trimmed = String(rawText || "").trim();
     if (!trimmed) {
-      out.textContent = "Paste or upload a dispute-packet.json exported from BillShield Desk to verify its SHA-256 seal.";
+      if (cardEl) { cardEl.hidden = true; cardEl.innerHTML = ""; }
+      out.textContent = "Paste or upload a dispute-packet.json exported from BillShield Desk to verify its SHA-256 integrity.";
       out.className = "oracle-result oracle-result-warn";
       return;
     }
+    let parsed = null;
+    try { parsed = JSON.parse(trimmed); } catch { /* handled by verifyReceipt */ }
     const res = await OracleEngine.verifyReceipt(trimmed);
-    if (!res.ok || !res.valid) {
+    const ok = Boolean(res.ok && res.valid);
+    if (cardEl) {
+      const esc = (s) => String(s ?? "—").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+      cardEl.hidden = false;
+      cardEl.className = `verification-receipt-card ${ok ? "vrc-pass" : "vrc-fail"}`;
+      cardEl.innerHTML = `
+        <div class="vrc-head">
+          <span class="vrc-title">BillShield Verification Receipt (Origin B)</span>
+          <span class="${ok ? "vrc-pill-ok" : "vrc-pill-fail"}">${ok ? "Passed · Independent Verification" : "Failed-Closed · Tamper Detected"}</span>
+        </div>
+        <div class="vrc-grid">
+          <div class="vrc-field"><span class="vrc-label">Receipt ID</span><span class="vrc-val">${esc(res.receiptId || parsed?.receiptId)}</span></div>
+          <div class="vrc-field"><span class="vrc-label">Bill State Version</span><span class="vrc-val">${parsed?.payload?.billVersion ? `v${esc(parsed.payload.billVersion)}` : "—"}</span></div>
+          <div class="vrc-field"><span class="vrc-label">Seal Timestamp (ISO 8601)</span><span class="vrc-val">${esc(parsed?.sealedAt)}</span></div>
+          <div class="vrc-field"><span class="vrc-label">Hash Algorithm</span><span class="vrc-val">SHA-256 (Web Crypto)</span></div>
+        </div>
+        <div class="vrc-scope">
+          <span>${ok ? "✓" : "✕"} Receipt integrity</span>
+          <span>${ok ? "✓" : "!"} Version consistency</span>
+          <span>${ok ? "✓" : "✕"} Tamper detection</span>
+          <span>${ok ? "✓" : "✕"} Origin B independent verify</span>
+        </div>
+        <p class="vrc-disclaimer">Verification scope: Integrity verification &amp; tamper detection only — not a digital signature or proof of original hospital bill authenticity.</p>
+      `;
+    }
+    if (!ok) {
       out.textContent = [
         `FAIL-CLOSED: ${res.reason}`,
         res.expectedSha256 ? `Expected SHA-256: ${res.expectedSha256}` : "",
@@ -246,7 +322,7 @@ export class App {
     out.textContent = [
       `VERIFIED INTACT BY SECOND ORIGIN · ${res.receiptId}`,
       `Facility: ${res.facilityName || "N/A"} · Billed: ${res.totalBilledFormatted || "N/A"} · Disputable: ${res.totalDisputableFormatted || "N/A"}`,
-      `Zero PII in Digest: ${res.piiIncludedInHash === false ? "Confirmed (false)" : String(res.piiIncludedInHash)}`,
+      `No Direct PII in Digest: ${res.piiIncludedInHash === false ? "Confirmed (piiIncludedInHash: false)" : String(res.piiIncludedInHash)}`,
       `SHA-256: ${res.computedSha256}`,
     ].join("\n");
     out.className = "oracle-result oracle-result-ok";
@@ -279,13 +355,14 @@ export class App {
     tbody.innerHTML = "";
     for (const item of matches) {
       const tr = document.createElement("tr");
-      const adj = Math.round(item.medicareUsd * gpciEntry.gpci * 100) / 100;
+      const isClfs = String(item.source || "").toUpperCase().includes("CLFS");
+      const adj = isClfs ? item.medicareUsd : Math.round(item.medicareUsd * gpciEntry.gpci * 100) / 100;
       const cells = [
         item.code,
         item.category,
         item.description,
         item.medicareFormatted,
-        formatUsd(adj),
+        isClfs ? `${formatUsd(adj)} (CLFS 1.0x)` : formatUsd(adj),
         item.typicalCommercialFormatted,
       ];
       for (const text of cells) {

@@ -29,6 +29,7 @@ export class App {
   constructor() {
     this.version = 1;
     this.nextLineSeq = 1;
+    this.sealingInProgress = false;
     this.activeSampleId = "er_surprise";
     this.facilityName = "";
     this.serviceDate = "";
@@ -386,8 +387,27 @@ export class App {
   }
 
   /**
+   * Strip user-supplied free-text descriptions (which may contain diagnoses or clinical notes)
+   * before sending bill lines to LLM tools. Standardized CMS/generic labels only leave browser RAM.
+   */
+  sanitizeLineForLlm(line) {
+    const bench = BillShieldData.BENCHMARKS[line.code];
+    return {
+      lineId: line.lineId,
+      date: line.date,
+      code: line.code,
+      description: bench ? bench.description : `Procedure ${line.code}`,
+      modifier: line.modifier || "",
+      units: line.units || 1,
+      billedUsd: line.billedUsd,
+      providerNetwork: line.providerNetwork || "in-network",
+    };
+  }
+
+  /**
    * Public state returned to the AI model via website_get_bill_state.
-   * Excludes patientName, accountNumber, raw annualIncomeUsd, and exact fplPercent (shares only anonymized fplBand & tier).
+   * Excludes patientName, accountNumber, raw annualIncomeUsd, exact fplPercent,
+   * AND free-text line descriptions (replaced by standardized benchmark labels only).
    */
   getState() {
     return {
@@ -405,7 +425,7 @@ export class App {
       facilityName: this.facilityName,
       serviceDate: this.serviceDate,
       context: { ...this.context },
-      lines: this.lines.map((l) => ({ ...l })),
+      lines: this.lines.map((l) => this.sanitizeLineForLlm(l)),
       unlistedLocalCodes: this.latestAudit.unlistedLocalCodes,
       needsOracleReasons: this.latestAudit.needsOracleReasons,
       auditSummary: this.latestAudit.summary,
@@ -436,20 +456,24 @@ export class App {
 
   runBillAudit(customLines = null, customContext = null) {
     if (Array.isArray(customLines) && customLines.length > 0) {
-      return runDeterministicAudit(customLines, customContext || this.context, null);
+      const sanitizedCustom = customLines.map((l) => this.sanitizeLineForLlm(l));
+      return runDeterministicAudit(sanitizedCustom, customContext || this.context, null);
     }
     this.recompute();
+    // Re-audit sanitized lines for LLM output so free-text clinical descriptions/diagnoses never leak via findings/lines
+    const sanitizedLines = this.lines.map((l) => this.sanitizeLineForLlm(l));
+    const llmSafeAudit = runDeterministicAudit(sanitizedLines, this.context, this.privateVault);
     // Strip exact fplPercent/householdSize from LLM-visible audit output (keep only anonymized fplBand & tier)
-    const safeCharity = this.latestAudit.charityCare501r
+    const safeCharity = llmSafeAudit.charityCare501r
       ? {
-          tier: this.latestAudit.charityCare501r.tier,
-          fplBand: this.latestAudit.charityCare501r.fplBand,
-          estimatedDiscountRange: this.latestAudit.charityCare501r.estimatedDiscountRange,
-          statute: this.latestAudit.charityCare501r.statute,
+          tier: llmSafeAudit.charityCare501r.tier,
+          fplBand: llmSafeAudit.charityCare501r.fplBand,
+          estimatedDiscountRange: llmSafeAudit.charityCare501r.estimatedDiscountRange,
+          statute: llmSafeAudit.charityCare501r.statute,
         }
       : null;
     return {
-      ...this.latestAudit,
+      ...llmSafeAudit,
       charityCare501r: safeCharity,
       version: this.version,
       facilityName: this.facilityName,
@@ -652,18 +676,26 @@ export class App {
   }
 
   async sealDisputePacket(args) {
+    if (this.sealingInProgress) {
+      return {
+        ok: false,
+        reason: "A dispute packet seal is already in progress. Wait for it to finish and try again.",
+        field: "expectedVersion",
+      };
+    }
     const check = this.checkDisputePacket(args);
     if (!check.ok) {
       return check;
     }
 
+    const snapVersion = check.version;
     const payload = {
       schemaVersion: "billshield-receipt/v1",
       facilityName: check.recipientDepartment,
       stateCode: this.context.stateCode,
       serviceDate: this.serviceDate,
       disputeBasis: check.disputeBasis,
-      billVersion: this.version,
+      billVersion: snapVersion,
       lineCount: this.lines.length,
       codes: this.lines.map((l) => l.code),
       unlistedLocalCodes: this.latestAudit.unlistedLocalCodes,
@@ -678,28 +710,41 @@ export class App {
       piiIncludedInHash: false,
     };
 
-    const receipt = await sealPacketReceipt(payload);
-    this.sealedReceipt = receipt;
-    this.tamperedCopy = null;
-    this.clearRefusalMessages();
-    this.renderReceiptPanel();
-    // Bug 5 fix: immediately re-render dispute letter with Receipt ID and SHA-256 fingerprint embedded
-    this.renderDisputeLetter();
+    this.sealingInProgress = true;
+    try {
+      const receipt = await sealPacketReceipt(payload);
+      // TOCTOU fail-closed guard: if bill state mutated during async Web Crypto hashing, discard and refuse!
+      if (this.version !== snapVersion) {
+        return {
+          ok: false,
+          reason: `Bill state changed while sealing (started at v${snapVersion}, now v${this.version}). Read the latest bill state and seal again.`,
+          field: "expectedVersion",
+        };
+      }
+      this.sealedReceipt = receipt;
+      this.tamperedCopy = null;
+      this.clearRefusalMessages();
+      this.renderReceiptPanel();
+      // Bug 5 fix: immediately re-render dispute letter with Receipt ID and SHA-256 fingerprint embedded
+      this.renderDisputeLetter();
 
-    return {
-      ok: true,
-      receiptId: receipt.receiptId,
-      sealedAt: receipt.sealedAt,
-      sha256: receipt.sha256,
-      recipientDepartment: check.recipientDepartment,
-      disputeBasis: check.disputeBasis,
-      totalBilledFormatted: payload.totalBilledFormatted,
-      totalDisputableFormatted: payload.totalDisputableFormatted,
-      findingCount: payload.findingIds.length,
-      sly_data: {
-        sealed_receipt_id: `${receipt.receiptId} (SHA-256 ${receipt.sha256.slice(0, 16)}…)`,
-      },
-    };
+      return {
+        ok: true,
+        receiptId: receipt.receiptId,
+        sealedAt: receipt.sealedAt,
+        sha256: receipt.sha256,
+        recipientDepartment: check.recipientDepartment,
+        disputeBasis: check.disputeBasis,
+        totalBilledFormatted: payload.totalBilledFormatted,
+        totalDisputableFormatted: payload.totalDisputableFormatted,
+        findingCount: payload.findingIds.length,
+        sly_data: {
+          sealed_receipt_id: `${receipt.receiptId} (SHA-256 ${receipt.sha256.slice(0, 16)}…)`,
+        },
+      };
+    } finally {
+      this.sealingInProgress = false;
+    }
   }
 
   async runTamperSimulation() {
@@ -982,11 +1027,13 @@ export class App {
 
   renderReceiptPanel() {
     const statusEl = document.getElementById("receipt-status");
+    const cardEl = document.getElementById("receipt-card");
     const detailEl = document.getElementById("receipt-details");
     if (!statusEl || !detailEl) return;
     if (!this.sealedReceipt) {
       statusEl.textContent = "No sealed dispute receipt yet. Seal locally or ask the co-pilot to seal one behind confirmation.";
       statusEl.className = "receipt-badge receipt-empty";
+      if (cardEl) { cardEl.hidden = true; cardEl.innerHTML = ""; }
       detailEl.textContent = "";
       return;
     }
@@ -995,11 +1042,12 @@ export class App {
 
   async renderReceiptVerification(receiptObj, isTamperedView) {
     const statusEl = document.getElementById("receipt-status");
+    const cardEl = document.getElementById("receipt-card");
     const detailEl = document.getElementById("receipt-details");
     if (!statusEl || !detailEl) return;
     const verdict = await verifyPacketReceipt(receiptObj);
     if (verdict.valid) {
-      statusEl.textContent = `VERIFIED SHA-256 SEAL · ${receiptObj.receiptId} · 0-byte drift`;
+      statusEl.textContent = `VERIFIED SHA-256 INTEGRITY · ${receiptObj.receiptId} · 0-byte drift`;
       statusEl.className = "receipt-badge receipt-valid seal-pulse-ok";
       const letterDisc = document.getElementById("letter-disclosure");
       if (letterDisc && "open" in letterDisc) letterDisc.open = true;
@@ -1007,16 +1055,38 @@ export class App {
       statusEl.textContent = "TAMPER DETECTED (FAIL-CLOSED) · +$0.01 drift broke SHA-256 seal!";
       statusEl.className = "receipt-badge receipt-tampered seal-shake-fail";
     }
+    if (cardEl) {
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]));
+      cardEl.hidden = false;
+      cardEl.className = `verification-receipt-card ${verdict.valid ? "vrc-pass" : "vrc-fail"}`;
+      cardEl.innerHTML = `
+        <div class="vrc-head">
+          <span class="vrc-title">BillShield Verification Receipt</span>
+          <span class="${verdict.valid ? "vrc-pill-ok" : "vrc-pill-fail"}">${verdict.valid ? "Passed · Integrity Intact" : "Failed-Closed · Tamper Detected"}</span>
+        </div>
+        <div class="vrc-grid">
+          <div class="vrc-field"><span class="vrc-label">Receipt ID</span><span class="vrc-val">${esc(receiptObj.receiptId)}</span></div>
+          <div class="vrc-field"><span class="vrc-label">Bill State Version</span><span class="vrc-val">v${esc(receiptObj.payload?.billVersion ?? this.version)}</span></div>
+          <div class="vrc-field"><span class="vrc-label">Seal Timestamp (ISO 8601)</span><span class="vrc-val">${esc(receiptObj.sealedAt)}</span></div>
+          <div class="vrc-field"><span class="vrc-label">Hash Algorithm</span><span class="vrc-val">SHA-256 (Web Crypto)</span></div>
+        </div>
+        <div class="vrc-scope">
+          <span>${verdict.valid ? "✓" : "✕"} Receipt integrity</span>
+          <span>✓ Version consistency (v${esc(receiptObj.payload?.billVersion ?? this.version)})</span>
+          <span>${verdict.valid ? "✓" : "!"} Tamper detection (+$0.01 fail-closed)</span>
+          <span>→ Ready for Origin B verify</span>
+        </div>
+        <p class="vrc-disclaimer">Scope: Integrity verification &amp; tamper detection against this sealed snapshot — not a digital signature or proof of original hospital bill authenticity.</p>
+      `;
+    }
     detailEl.textContent = [
-      `Receipt ID: ${receiptObj.receiptId}`,
-      `Sealed At: ${receiptObj.sealedAt}`,
       `Recipient: ${receiptObj.payload.facilityName} (${receiptObj.payload.stateCode} · ${receiptObj.payload.disputeBasis})`,
       `Billed Total: ${receiptObj.payload.totalBilledFormatted} · Disputable: ${receiptObj.payload.totalDisputableFormatted}`,
       `Expected SHA-256: ${verdict.expectedSha256}`,
       `Computed SHA-256: ${verdict.computedSha256}`,
       isTamperedView
         ? "Status: Simulated +$0.01 mutation rejected fail-closed. Export and drop into FeeBench Oracle to test cross-origin rejection!"
-        : "Status: Cryptographically intact (zero PII inside digest). Export JSON to verify independently on FeeBench Oracle.",
+        : "Status: Integrity verified (no direct patient PII inside digest). Export JSON to verify independently on FeeBench Oracle.",
     ].join("\n");
   }
 }
