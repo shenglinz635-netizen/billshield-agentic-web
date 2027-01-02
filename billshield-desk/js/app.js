@@ -752,6 +752,13 @@ export class App {
     set("kpi-disputable", s.totalDisputableFormatted);
     set("kpi-markup", s.overallMarkupRatio ? `${s.overallMarkupRatio}x` : "N/A");
     set("bill-version-badge", `v${this.version}`);
+    const pctEl = document.getElementById("kpi-disputable-pct");
+    if (pctEl) {
+      const pct = s.totalBilledUsd > 0 ? Math.round((s.totalDisputableUsd / s.totalBilledUsd) * 100) : 0;
+      pctEl.textContent = pct > 0
+        ? `${pct}% of statement flagged locally`
+        : "Run FeeBench Oracle for extended CPT & state checks";
+    }
   }
 
   renderOracleCallout() {
@@ -834,30 +841,61 @@ export class App {
       return;
     }
     const maxVal = Math.max(...items.map((i) => Math.max(i.billedUsd, i.medicareTotalUsd || 0)), 100);
-    const rowH = 40;
-    const chartH = items.length * rowH + 34;
-    const barMaxW = 340;
-    const leftPad = 88;
+    const niceMax = Math.ceil(maxVal / 500) * 500;
+    const rowH = 44;
+    const topPad = 32;
+    const bottomPad = 24;
+    const chartH = topPad + items.length * rowH + bottomPad;
+    const leftPad = 96;
+    const barMaxW = 328;
+    const rightEdge = leftPad + barMaxW;
 
-    const rowsSvg = items.map((item, idx) => {
-      const y = 26 + idx * rowH;
-      const billedW = Math.max(3, Math.round((item.billedUsd / maxVal) * barMaxW));
-      const medW = item.medicareTotalUsd ? Math.max(3, Math.round((item.medicareTotalUsd / maxVal) * barMaxW)) : 0;
-      const ratioText = item.markupRatio ? `${item.markupRatio}x` : "Ask FeeBench Oracle";
+    const ticks = [0, 0.25, 0.5, 0.75, 1];
+    const gridSvg = ticks.map((frac) => {
+      const x = Math.round(leftPad + frac * barMaxW);
+      const val = Math.round(niceMax * frac);
+      const label = val === 0 ? "$0" : `$${val.toLocaleString("en-US")}`;
       return `
-        <text x="6" y="${y + 13}" font-size="11.5" font-weight="700" fill="#17212b">${item.lineId} · ${item.code}</text>
-        <rect x="${leftPad}" y="${y}" width="${billedW}" height="11" rx="3" fill="#c0392b"></rect>
-        <text x="${leftPad + billedW + 6}" y="${y + 10}" font-size="10.5" fill="#7f1d1d">${item.billedFormatted} (${ratioText})</text>
-        <rect x="${leftPad}" y="${y + 14}" width="${medW}" height="9" rx="3" fill="#0f4c5c"></rect>
-        <text x="${leftPad + medW + 6}" y="${y + 23}" font-size="10" fill="#0f4c5c">CMS: ${item.medicareTotalFormatted}</text>
+        <line x1="${x}" y1="${topPad - 6}" x2="${x}" y2="${chartH - bottomPad}" stroke="${frac === 0 ? "#cbd5e1" : "#e6edf1"}" stroke-width="${frac === 0 ? "1.2" : "1"}" stroke-dasharray="${frac === 0 ? "" : "3,3"}"></line>
+        <text x="${x}" y="${chartH - 8}" text-anchor="middle" font-size="9.5" fill="#64748b">${label}</text>
       `;
     }).join("");
 
-    container.innerHTML = `<svg viewBox="0 0 600 ${chartH}" role="img" aria-label="Hospital billed charge versus CMS Medicare benchmark bar chart" style="width:100%;height:auto;display:block">
-      <rect x="6" y="4" width="12" height="10" rx="2" fill="#c0392b"></rect>
-      <text x="22" y="13" font-size="11" fill="#52606d">Hospital Billed</text>
-      <rect x="128" y="4" width="12" height="10" rx="2" fill="#0f4c5c"></rect>
-      <text x="144" y="13" font-size="11" fill="#52606d">Local CMS Baseline (extended codes → FeeBench Oracle)</text>
+    const rowsSvg = items.map((item, idx) => {
+      const y = topPad + idx * rowH;
+      const billedW = Math.max(4, Math.round((item.billedUsd / niceMax) * barMaxW));
+      const medW = item.medicareTotalUsd ? Math.max(4, Math.round((item.medicareTotalUsd / niceMax) * barMaxW)) : 0;
+      const isOracle = !item.medicareTotalUsd;
+      const billedColor = isOracle ? "#c2410c" : (item.markupRatio >= 5 ? "#b42318" : "#d97706");
+      const ratioText = item.markupRatio ? `${item.markupRatio}x CMS` : "Ask FeeBench Oracle";
+      const safeDesc = String(item.description || "").replace(/[<>&"]/g, "");
+      const tooltip = `${item.lineId} (${item.code}) ${safeDesc} — Hospital Billed: ${item.billedFormatted} | CMS Ref: ${item.medicareTotalFormatted} (${ratioText})`;
+      return `
+        <g class="chart-row">
+          <title>${tooltip}</title>
+          <rect x="0" y="${y - 4}" width="620" height="${rowH - 4}" rx="6" fill="transparent"></rect>
+          <text x="6" y="${y + 12}" font-size="11.5" font-weight="700" fill="#13202b">${item.lineId} · ${item.code}</text>
+          <text x="6" y="${y + 25}" font-size="9.2" fill="#64748b">${item.providerNetwork === "out-of-network" ? "Out-of-Network" : "In-Network"}</text>
+          <rect class="chart-bar-anim" style="animation-delay:${idx * 45}ms" x="${leftPad}" y="${y}" width="${billedW}" height="12" rx="4" fill="${billedColor}"></rect>
+          <text x="${Math.min(leftPad + billedW + 7, rightEdge + 12)}" y="${y + 10}" font-size="10.5" font-weight="700" fill="${isOracle ? "#9a3412" : "#7f1d1d"}">${item.billedFormatted} · ${ratioText}</text>
+          ${medW > 0
+            ? `<rect class="chart-bar-anim" style="animation-delay:${idx * 45 + 60}ms" x="${leftPad}" y="${y + 16}" width="${medW}" height="9" rx="3" fill="#0d4a5a"></rect>
+               <text x="${leftPad + medW + 7}" y="${y + 24}" font-size="9.8" font-weight="600" fill="#0d4a5a">CMS Ref: ${item.medicareTotalFormatted}</text>`
+            : `<rect x="${leftPad}" y="${y + 16}" width="112" height="12" rx="6" fill="#e8f4f6" stroke="#9ac4cf" stroke-width="0.8"></rect>
+               <text x="${leftPad + 8}" y="${y + 25}" font-size="9" font-weight="700" fill="#0d4a5a">Origin B Oracle Lookup →</text>`
+          }
+        </g>
+      `;
+    }).join("");
+
+    container.innerHTML = `<svg class="chart-svg" viewBox="0 0 620 ${chartH}" role="img" aria-label="Hospital billed charge versus CMS Medicare benchmark bar chart" style="width:100%;height:auto;display:block">
+      <rect x="6" y="4" width="12" height="10" rx="3" fill="#b42318"></rect>
+      <text x="23" y="13" font-size="11" font-weight="600" fill="#334155">Hospital Billed (hover bar for details)</text>
+      <rect x="238" y="4" width="12" height="10" rx="3" fill="#0d4a5a"></rect>
+      <text x="255" y="13" font-size="11" font-weight="600" fill="#334155">Local CMS Ref</text>
+      <rect x="355" y="4" width="12" height="10" rx="3" fill="#c2410c"></rect>
+      <text x="372" y="13" font-size="11" font-weight="600" fill="#334155">Extended Code → FeeBench Oracle</text>
+      ${gridSvg}
       ${rowsSvg}
     </svg>`;
   }
@@ -962,10 +1000,12 @@ export class App {
     const verdict = await verifyPacketReceipt(receiptObj);
     if (verdict.valid) {
       statusEl.textContent = `VERIFIED SHA-256 SEAL · ${receiptObj.receiptId} · 0-byte drift`;
-      statusEl.className = "receipt-badge receipt-valid";
+      statusEl.className = "receipt-badge receipt-valid seal-pulse-ok";
+      const letterDisc = document.getElementById("letter-disclosure");
+      if (letterDisc && "open" in letterDisc) letterDisc.open = true;
     } else {
       statusEl.textContent = "TAMPER DETECTED (FAIL-CLOSED) · +$0.01 drift broke SHA-256 seal!";
-      statusEl.className = "receipt-badge receipt-tampered";
+      statusEl.className = "receipt-badge receipt-tampered seal-shake-fail";
     }
     detailEl.textContent = [
       `Receipt ID: ${receiptObj.receiptId}`,

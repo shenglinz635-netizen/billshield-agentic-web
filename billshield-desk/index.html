@@ -13,9 +13,18 @@
   <header class="hero">
     <div class="container hero-inner">
       <div class="hero-copy">
-        <span class="eyebrow">Open Agentic Web MVP 0.3 · Zero-Server Privacy Architecture</span>
+        <span class="eyebrow">Open Agentic Web MVP 0.3 · Verifiable Zero-Server Privacy</span>
         <h1>BillShield Desk</h1>
-        <p class="hero-subtitle">Audit itemized hospital bills privately in your browser. Name, MRN, and raw household income never touch a server or an LLM tool — deterministic code catches duplicates &amp; markups locally, then asks <a id="link-feebench-oracle" href="https://feebench-oracle-shenglin.pages.dev/" class="hero-link">FeeBench Oracle</a> (Origin B) for 160+ extended CPT rates, 50-state CMS GPCI calibration, and state medical-debt laws only after your Consent Card.</p>
+        <p class="hero-subtitle">Audit hospital bills privately in your browser — <strong>zero backend, zero PII uploads, fail-closed SHA-256 verification</strong>. Name, MRN, and raw household income never leave tab RAM or reach any LLM tool; extended CMS rates &amp; state laws query <a id="link-feebench-oracle" href="https://feebench-oracle-shenglin.pages.dev/" class="hero-link">FeeBench Oracle</a> (Origin B) only after your Consent Card.</p>
+        <div class="spine-strip" aria-label="Verifiable audit workflow">
+          <span class="spine-step"><strong>1.</strong> Redact &amp; Audit Locally</span>
+          <span class="spine-arrow">→</span>
+          <span class="spine-step"><strong>2.</strong> Consent Card (&lt;140 chars)</span>
+          <span class="spine-arrow">→</span>
+          <span class="spine-step"><strong>3.</strong> Least-Privilege SHA-256 Seal</span>
+          <span class="spine-arrow">→</span>
+          <span class="spine-step"><strong>4.</strong> Second-Origin Verify</span>
+        </div>
       </div>
       <div class="hero-controls">
         <label for="sample-bill-select" class="sample-label">Load realistic demo hospital bill</label>
@@ -34,18 +43,22 @@
       <div class="kpi-card">
         <span class="kpi-label">Total Hospital Billed</span>
         <strong class="kpi-value" id="kpi-billed">$0.00</strong>
+        <span class="kpi-sub">Itemized statement total</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">Local CMS Medicare Baseline</span>
         <strong class="kpi-value kpi-teal" id="kpi-medicare">$0.00</strong>
+        <span class="kpi-sub">16-code local ref · extended → Oracle</span>
       </div>
       <div class="kpi-card kpi-highlight">
         <span class="kpi-label">Estimated Disputable / Overcharge</span>
-        <strong class="kpi-value kpi-red" id="kpi-disputable">$0.00</strong>
+        <strong class="kpi-value kpi-red kpi-hero-num" id="kpi-disputable">$0.00</strong>
+        <span class="kpi-sub kpi-sub-red" id="kpi-disputable-pct">Deterministic local triage</span>
       </div>
-      <div class="kpi-card">
+      <div class="kpi-card kpi-markup-card">
         <span class="kpi-label">Local Markup vs. Medicare</span>
-        <strong class="kpi-value" id="kpi-markup">—</strong>
+        <strong class="kpi-value kpi-hero-num" id="kpi-markup">—</strong>
+        <span class="kpi-sub">Hospital charge ÷ CMS rate</span>
       </div>
     </section>
 
@@ -97,39 +110,41 @@
             </table>
           </div>
 
-          <form id="add-line-form" class="add-form">
-            <h3>Add a CPT/HCPCS Line Item</h3>
-            <div class="form-grid">
-              <label>CPT Code
-                <input id="new-code" type="text" placeholder="e.g. 43239" maxlength="10" required>
-              </label>
-              <label>Billed (USD)
-                <input id="new-billed" type="number" step="0.01" min="0.01" placeholder="1250.00" required>
-              </label>
-              <label>Units
-                <input id="new-units" type="number" min="1" max="99" value="1">
-              </label>
-              <label>Modifier
-                <input id="new-modifier" type="text" placeholder="e.g. 59" maxlength="8">
-              </label>
-              <label>Network
-                <select id="new-network">
-                  <option value="in-network">In-Network</option>
-                  <option value="out-of-network">Out-of-Network</option>
-                </select>
-              </label>
-              <label>Date of Service
-                <input id="new-date" type="date" value="2026-12-14">
-              </label>
-              <label class="span-two">Description (optional)
-                <input id="new-desc" type="text" placeholder="Auto-filled for local codes" maxlength="120">
-              </label>
-            </div>
-            <div class="form-actions">
-              <button type="submit" class="btn-primary">Add Line &amp; Re-Audit</button>
-              <span id="add-line-error" class="form-error" role="alert"></span>
-            </div>
-          </form>
+          <details class="clean-disclosure add-line-disclosure">
+            <summary>+ Add a Custom CPT / HCPCS Line Item</summary>
+            <form id="add-line-form" class="add-form">
+              <div class="form-grid">
+                <label>CPT Code
+                  <input id="new-code" type="text" placeholder="e.g. 43239" maxlength="10" required>
+                </label>
+                <label>Billed (USD)
+                  <input id="new-billed" type="number" step="0.01" min="0.01" placeholder="1250.00" required>
+                </label>
+                <label>Units
+                  <input id="new-units" type="number" min="1" max="99" value="1">
+                </label>
+                <label>Modifier
+                  <input id="new-modifier" type="text" placeholder="e.g. 59" maxlength="8">
+                </label>
+                <label>Network
+                  <select id="new-network">
+                    <option value="in-network">In-Network</option>
+                    <option value="out-of-network">Out-of-Network</option>
+                  </select>
+                </label>
+                <label>Date of Service
+                  <input id="new-date" type="date" value="2026-12-14">
+                </label>
+                <label class="span-two">Description (optional)
+                  <input id="new-desc" type="text" placeholder="Auto-filled for local codes" maxlength="120">
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn-primary">Add Line &amp; Re-Audit</button>
+                <span id="add-line-error" class="form-error" role="alert"></span>
+              </div>
+            </form>
+          </details>
 
           <div class="context-bar">
             <h3>Encounter State &amp; Statutory Protections Context</h3>
@@ -249,16 +264,17 @@
             </div>
           </div>
 
-          <div class="letter-section">
-            <div class="card-head">
-              <h3>Ready-to-Send Formal Dispute Letter</h3>
+          <details id="letter-disclosure" class="clean-disclosure letter-section">
+            <summary>Ready-to-Send Formal Dispute Letter (auto-embeds SHA-256 Receipt)</summary>
+            <div class="letter-toolbar">
+              <span class="muted" style="margin:0">Includes statutory citations, itemized discrepancies, and sealed receipt hash.</span>
               <div class="receipt-actions" style="margin-top:0">
                 <button type="button" id="btn-copy-letter" class="btn-ghost">Copy Letter</button>
                 <button type="button" id="btn-download-letter" class="btn-ghost">Download .txt</button>
               </div>
             </div>
             <pre id="dispute-letter-preview" class="letter-preview"></pre>
-          </div>
+          </details>
         </article>
       </div>
 
@@ -286,6 +302,38 @@
           </div>
         </section>
       </aside>
+    </section>
+
+    <section class="card architecture-card" aria-labelledby="trust-architecture-heading">
+      <details class="clean-disclosure trust-disclosure">
+        <summary id="trust-architecture-heading">Why This Matters, Threat Model, Fail-Closed Guarantees &amp; Honest Trade-Offs</summary>
+        <div class="trust-grid">
+          <div class="trust-item">
+            <span class="trust-tag">Policy Impact</span>
+            <h3>Why Medical Bills Need an Open Agentic Web</h3>
+            <p>Even after the federal <strong>No Surprises Act</strong> (42 U.S.C. § 300gg-111), patients still face opaque CPT unbundling, 7x–18x hospital markups, and a patchwork of state laws — from California's <strong>SB 1061</strong> credit-reporting ban and <strong>AB 1020</strong> 400%-FPL charity care to New York's Hospital Financial Assistance Law. Auditing shouldn't require uploading your SSN and diagnoses to a centralized AI startup.</p>
+          </div>
+          <div class="trust-item">
+            <span class="trust-tag">3-Party Threat Model</span>
+            <h3>Who We Defend Against</h3>
+            <ul class="trust-list">
+              <li><strong>Hospital billing opacity:</strong> Deterministic CMS/NCCI rules locally + 178-code, 51-state GPCI independent peer oracle.</li>
+              <li><strong>Your own BYOK LLM provider:</strong> Patient name, MRN, and raw dollar income are <em>architecturally excluded from LLM tools</em> — only an anonymized FPL band is visible.</li>
+              <li><strong>Cross-origin leakage &amp; tampering:</strong> Default-deny <code>sly_data</code>, &lt;140-char zero-PII Consent Card, and second-origin SHA-256 verification.</li>
+            </ul>
+          </div>
+          <div class="trust-item">
+            <span class="trust-tag">Fail-Closed &amp; Least Privilege</span>
+            <h3>Separate-Permissions Agents</h3>
+            <p>Our front agent (<code>billshield_concierge</code>) can read anonymized codes and request peer consent, but <strong>cannot execute irreversible writes</strong>. Only <code>dispute_sealer</code> holds the sealing tool — guarded by optimistic <code>expectedVersion</code> locking and a human confirmation dialog. When a receipt drifts by even <strong>+$0.01</strong> or state changes mid-flight, BillShield refuses <em>fail-closed</em> rather than guessing "probably safe."</p>
+          </div>
+          <div class="trust-item">
+            <span class="trust-tag">Honest Trade-Offs</span>
+            <h3>What We Deliberately Gave Up</h3>
+            <p>We intentionally skipped cloud PDF OCR, server-side bill history, and hosted AI memory. Giving up cloud convenience buys a strict structural guarantee: <strong>even we, the operators of BillShield Desk, can never see, store, or monetize your hospital bill or household income</strong>.</p>
+          </div>
+        </div>
+      </details>
     </section>
   </main>
 

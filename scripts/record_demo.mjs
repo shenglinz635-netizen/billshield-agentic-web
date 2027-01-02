@@ -307,69 +307,75 @@ async function main() {
 
   const startTime = Date.now();
   const cues = [];
+  const sceneMarks = [];
   const mark = (scene, narration) => {
-    const t = fmtSec(Date.now() - startTime);
+    const sec = Number(((Date.now() - startTime) / 1000).toFixed(3));
+    const t = fmtSec(sec * 1000);
     cues.push(`[${t}] ${scene}\n    ${narration}`);
-    console.log(`[${t}] ${scene}`);
+    sceneMarks.push({ index: sceneMarks.length + 1, scene, startSec: sec });
+    console.log(`[${t}] (${sec.toFixed(2)}s) ${scene}`);
   };
 
   // === SCENE 1: Split-Screen Overview ===
   await page.goto(DESK_URL, { waitUntil: "networkidle" });
-  await page.waitForSelector("#ns-input", { timeout: 20000 });
+  await page.waitForSelector("#ns-input", { timeout: 25000 });
   // Ensure settings panel is closed for a super clean frame
   await page.evaluate(() => {
     const det = document.querySelector("#agent-app details.ns-settings");
     if (det) det.open = false;
   });
+  await page.waitForTimeout(400);
   mark("SCENE 1 — Hook & Split-Screen Overview",
     "Hi! I built BillShield Desk and FeeBench Oracle — two connected Open Agentic Websites that let patients audit hospital bills privately in their browser, with zero backend and zero PII uploads.");
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(5500);
 
   // === SCENE 2: Messy Bill + Live PII Redaction + SVG Chart ===
   mark("SCENE 2 — Messy Hospital Bill & Live Local PII Redaction",
     "Watch what happens when I load a raw hospital statement containing a patient name, SSN, medical record number, and account ID. Deterministic local code redacts all eight PII fields inside the browser before importing the CPT codes.");
   await page.click("#btn-load-raw-pii-demo");
-  await page.waitForTimeout(3000);
+  await page.waitForTimeout(3600);
   await page.click("#btn-import-raw-bill");
-  await page.waitForTimeout(1600);
+  await page.waitForTimeout(2000);
   await smoothScrollTo(page, "#markup-chart-container");
-  await page.waitForTimeout(2200);
+  await page.waitForTimeout(3200);
   await page.screenshot({ path: path.join(SHOTS_DIR, "01-billshield-pii-redaction-chart.png") });
 
   // === SCENE 3: Browser-Local Privacy Vault & Cross-Origin X-Ray ===
   mark("SCENE 3 — Privacy Vault & Cross-Origin Privacy X-Ray",
     "Household income and patient identity are intentionally excluded from LLM tools — so not even your own BYOK model provider sees raw income. Privacy X-Ray shows only an anonymized under-140-character query can leave this origin.");
   await smoothScrollTo(page, ".vault-card");
-  await page.waitForTimeout(3200);
+  await page.waitForTimeout(3500);
+  await smoothScrollTo(page, "#xray-payload-box");
+  await page.waitForTimeout(3500);
 
   // === SCENE 4: Live Cross-Origin Consent Card -> FeeBench Oracle ===
   mark("SCENE 4 — Cross-Origin Consent Card -> FeeBench Oracle (Origin B)",
     "For extended CPT codes like 43239 and A0427, state GPCI rates, and California medical-debt laws, the agent asks our second-origin peer FeeBench Oracle — showing a Consent Card before anything is sent. I click Allow and FeeBench Oracle runs in-browser via its public read-only bridge.");
   await page.click("#btn-quick-oracle");
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(900);
   await page.click("#ns-send");
   const allowBtn = page.locator("#ns-msgs .ns-consent button[data-d='allow']").last();
-  await allowBtn.waitFor({ state: "visible", timeout: 45000 });
-  await page.waitForTimeout(2500);
+  await allowBtn.waitFor({ state: "visible", timeout: 60000 });
+  await page.waitForTimeout(2800);
   await page.screenshot({ path: path.join(SHOTS_DIR, "02-cross-origin-consent-card.png") });
   await allowBtn.click();
-  await waitForTurnIdle(page, 90000);
-  await page.waitForTimeout(3200);
+  await waitForTurnIdle(page, 120000);
+  await page.waitForTimeout(3600);
 
   // === SCENE 5: Separate-Permissions Specialist + Confirmation Dialog + SHA-256 Exports ===
   mark("SCENE 5 — Separate-Permissions dispute_sealer + Confirmation Dialog + SHA-256 Seal",
     "Next, I ask to seal a dispute packet. The concierge hands off to our separate-permissions dispute_sealer agent, opening a confirmation dialog with version locking. After confirming, it seals a zero-PII SHA-256 receipt into the formal dispute letter and exports both genuine and 1-cent tampered JSONs.");
   await smoothScrollTo(page, "#receipt-panel");
   await page.click("#btn-quick-seal");
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(900);
   await page.click("#ns-send");
   const confirmBtn = page.locator("dialog.assistant-review button").first();
-  await confirmBtn.waitFor({ state: "visible", timeout: 45000 });
-  await page.waitForTimeout(2400);
+  await confirmBtn.waitFor({ state: "visible", timeout: 60000 });
+  await page.waitForTimeout(2600);
   await page.screenshot({ path: path.join(SHOTS_DIR, "03-confirmation-dialog-seal.png") });
   await confirmBtn.click();
-  await waitForTurnIdle(page, 90000);
-  await page.waitForTimeout(1800);
+  await waitForTurnIdle(page, 120000);
+  await page.waitForTimeout(2200);
 
   // Download genuine and +$0.01 tampered JSONs
   const [dlGenuine] = await Promise.all([
@@ -378,7 +384,7 @@ async function main() {
   ]);
   const genuinePath = path.join(DL_DIR, dlGenuine.suggestedFilename());
   await dlGenuine.saveAs(genuinePath);
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1000);
 
   const [dlTampered] = await Promise.all([
     page.waitForEvent("download"),
@@ -386,24 +392,34 @@ async function main() {
   ]);
   const tamperedPath = path.join(DL_DIR, dlTampered.suggestedFilename());
   await dlTampered.saveAs(tamperedPath);
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1400);
 
   // === SCENE 6: Independent Second-Origin Verification on FeeBench Oracle ===
   mark("SCENE 6 — Second-Origin Verification on FeeBench Oracle & Closing",
     "Switching to FeeBench Oracle on Origin B: uploading the genuine receipt verifies intact with zero-byte drift. Uploading the 1-cent tampered copy fails closed immediately. Both sites pass Stage 1 conformance, and any Open Agentic Website can connect in five lines. Thanks for watching!");
   await page.goto(ORACLE_URL, { waitUntil: "networkidle" });
   await smoothScrollTo(page, "#receipt-verify-form");
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1400);
 
   await page.setInputFiles("#receipt-file-input", genuinePath);
-  await page.waitForTimeout(2800);
+  await page.waitForTimeout(3600);
 
   await page.setInputFiles("#receipt-file-input", tamperedPath);
-  await page.waitForTimeout(2800);
+  await page.waitForTimeout(3600);
   await page.screenshot({ path: path.join(SHOTS_DIR, "04-feebench-oracle-second-origin-verify.png") });
 
-  await page.waitForTimeout(1800);
-  const totalElapsed = fmtSec(Date.now() - startTime);
+  await page.waitForTimeout(2200);
+  const endSec = Number(((Date.now() - startTime) / 1000).toFixed(3));
+  for (let i = 0; i < sceneMarks.length; i += 1) {
+    sceneMarks[i].endSec = i + 1 < sceneMarks.length ? sceneMarks[i + 1].startSec : endSec;
+    sceneMarks[i].durationSec = Number((sceneMarks[i].endSec - sceneMarks[i].startSec).toFixed(3));
+  }
+  await writeFile(
+    path.join(OUT_DIR, "scene-timings.json"),
+    JSON.stringify({ mode: DRY_RUN ? "dry-run" : "live", totalSec: endSec, scenes: sceneMarks }, null, 2),
+    "utf8",
+  );
+  const totalElapsed = fmtSec(endSec * 1000);
 
   const video = page.video();
   await context.close();
