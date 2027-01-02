@@ -5,7 +5,7 @@
       "name": "feebench_oracle",
       "front_man": "feebench_oracle_assistant",
       "hocon": "./feebench_oracle.network.json",
-      "description": "Look up 160+ CMS Medicare CPT/HCPCS rates with 50-state GPCI calibration, check 30 CMS NCCI bundling edits, cite federal & state medical billing laws, and verify BillShield SHA-256 receipts.",
+      "description": "Look up 178 CMS Medicare CPT/HCPCS rates with 50 States + DC illustrative MPFS GPCI indices, check 30 curated bundling rules (28 NCCI PTP, 1 OPPS, 1 Status B), cite federal & 15-state medical billing laws, and verify BillShield SHA-256 receipts.",
       "tags": [
         "agentified-website",
         "healthcare-transparency",

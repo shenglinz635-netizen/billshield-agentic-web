@@ -100,6 +100,20 @@ export class App {
         await this.runLiveBridgeDemo();
       });
     }
+    const ncciStatChip = document.getElementById("stat-chip-ncci");
+    if (ncciStatChip) {
+      ncciStatChip.addEventListener("click", () => {
+        const disc = document.getElementById("ncci-catalog-disclosure");
+        if (disc) disc.open = true;
+      });
+    }
+    const statesStatChip = document.getElementById("stat-chip-states");
+    if (statesStatChip) {
+      statesStatChip.addEventListener("click", () => {
+        const disc = document.getElementById("state-catalog-disclosure");
+        if (disc) disc.open = true;
+      });
+    }
   }
 
   async runLiveBridgeDemo() {
@@ -369,12 +383,69 @@ export class App {
         item.medicareFormatted,
         isMpfs ? formatUsd(adj) : `${formatUsd(adj)} (${schedTag})`,
         item.typicalCommercialFormatted,
+        item.source,
       ];
       for (const text of cells) {
         const td = document.createElement("td");
         td.textContent = text;
         tr.append(td);
       }
+      tbody.append(tr);
+    }
+  }
+
+  renderNcciCatalogTable() {
+    const tbody = document.getElementById("ncci-catalog-body");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    OracleData.NCCI_PAIRS.forEach((rule, idx) => {
+      const tr = document.createElement("tr");
+      const cells = [
+        String(idx + 1),
+        rule.column1,
+        rule.column2,
+        rule.ruleType || "CMS NCCI PTP Edit",
+        `${rule.ccmi} (${rule.modifierAllowed ? "mod allowed" : "no bypass"})`,
+        `${rule.citation} — ${rule.rationale}`,
+      ];
+      for (const text of cells) {
+        const td = document.createElement("td");
+        td.textContent = text;
+        tr.append(td);
+      }
+      tbody.append(tr);
+    });
+  }
+
+  renderStateStatutesTable() {
+    const tbody = document.getElementById("state-catalog-body");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    for (const [abbr, law] of Object.entries(OracleData.STATE_PROTECTIONS)) {
+      const gpciInfo = OracleData.STATE_GPCI[abbr];
+      const tr = document.createElement("tr");
+      const stateTd = document.createElement("td");
+      stateTd.textContent = `${abbr} · ${law.state}`;
+      const gpciTd = document.createElement("td");
+      gpciTd.textContent = gpciInfo ? `${gpciInfo.gpci}x` : "1.00x";
+      const summaryTd = document.createElement("td");
+      summaryTd.textContent = `${law.charityCareCap} ${law.creditReportingBan} ${law.surpriseBillingNote}`;
+      const srcTd = document.createElement("td");
+      if (law.sourceUrl && /^https:\/\//i.test(law.sourceUrl)) {
+        const a = document.createElement("a");
+        a.href = law.sourceUrl;
+        a.target = "_blank";
+        a.rel = "noopener";
+        try {
+          a.textContent = new URL(law.sourceUrl).hostname;
+        } catch {
+          a.textContent = "Official .gov";
+        }
+        srcTd.append(a);
+      } else {
+        srcTd.textContent = "—";
+      }
+      tr.append(stateTd, gpciTd, summaryTd, srcTd);
       tbody.append(tr);
     }
   }
@@ -400,11 +471,15 @@ export class App {
       }
     }
     this.renderCatalogTable();
+    this.renderNcciCatalogTable();
+    this.renderStateStatutesTable();
     this.renderStateLaw(this.stateCode);
     const ncciCount = document.getElementById("ncci-rules-count");
     if (ncciCount) ncciCount.textContent = String(OracleData.NCCI_PAIRS.length);
     const codeCount = document.getElementById("cpt-total-count");
     if (codeCount) codeCount.textContent = String(Object.keys(OracleData.BENCHMARKS).length);
+    const stateLawCount = document.getElementById("state-laws-count");
+    if (stateLawCount) stateLawCount.textContent = String(Object.keys(OracleData.STATE_PROTECTIONS).length);
     const snippetEl = document.getElementById("oracle-connect-snippet");
     if (snippetEl && typeof window !== "undefined" && window.location && window.location.origin) {
       const origin = window.location.origin;

@@ -1,6 +1,6 @@
 {
   "name": "FeeBench Oracle",
-  "description": "Independent public Open Agentic Web oracle providing 160+ CMS Medicare CPT/HCPCS benchmarks with 50-state GPCI calibration, 30 CMS NCCI Procedure-to-Procedure bundling edits, federal & 15-state medical-debt/charity-care statutes, and independent second-origin SHA-256 receipt verification.",
+  "description": "Independent public Open Agentic Web oracle providing 178 CMS Medicare CPT/HCPCS benchmarks with 50 States + DC illustrative MPFS GPCI indices, 30 curated bundling rules (28 NCCI PTP, 1 OPPS, 1 Status B), federal & 15-state medical-debt/charity-care statutes, and independent second-origin SHA-256 integrity verification.",
   "version": "1.1.0",
   "protocol": "open-agentic-web-mvp-0.3",
   "capabilities": {
@@ -12,7 +12,7 @@
     {
       "id": "lookup_cpt_benchmark",
       "name": "CMS Medicare CPT/HCPCS & State GPCI Lookup",
-      "description": "Returns national and state GPCI-adjusted CMS Medicare benchmarks for 160+ CPT/HCPCS codes."
+      "description": "Returns national and 50 States + DC illustrative MPFS GPCI-adjusted CMS Medicare benchmarks for 178 CPT/HCPCS codes."
     },
     {
       "id": "check_ncci_pairs",

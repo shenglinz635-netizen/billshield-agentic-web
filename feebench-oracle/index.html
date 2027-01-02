@@ -18,22 +18,26 @@
         <p class="subtitle">Independent public peer for verifiable medical-bill auditing: <strong>178 CMS CPT/HCPCS Benchmarks</strong>, <strong>50 States + DC GPCI Indices</strong>, <strong>30 CMS NCCI bundling edits</strong>, <strong>15-state medical-debt statutes</strong>, and <strong>second-origin fail-closed SHA-256 integrity verification</strong> — callable by any Open Agentic Website via 6 public read-only bridge actions (<code>callerOrigins: ["*"]</code>).</p>
       </div>
       <div class="header-stats">
-        <div class="stat-chip">
+        <a id="stat-chip-cpt" class="stat-chip stat-chip-link" href="#section-cpt-table" title="Jump to all 178 CMS CPT/HCPCS benchmarks with sources">
           <span class="stat-value" id="cpt-total-count">178</span>
-          <span class="stat-label">CMS CPT/HCPCS Benchmarks</span>
-        </div>
-        <div class="stat-chip">
+          <span class="stat-label">CMS CPT/HCPCS Benchmarks ↗</span>
+        </a>
+        <a id="stat-chip-ncci" class="stat-chip stat-chip-link" href="#section-ncci-rules" title="Jump to and expand all 30 curated bundling rules">
           <span class="stat-value" id="ncci-rules-count">30</span>
-          <span class="stat-label">NCCI PTP Rules</span>
-        </div>
-        <div class="stat-chip">
-          <span class="stat-value">50+DC</span>
-          <span class="stat-label">State GPCI Indices</span>
-        </div>
-        <div class="stat-chip">
+          <span class="stat-label">Bundling Rules (28+1+1) ↗</span>
+        </a>
+        <a id="stat-chip-states" class="stat-chip stat-chip-link" href="#section-state-laws" title="Jump to and expand all 15 state statutes and 50 States + DC GPCI">
+          <span class="stat-value" id="state-laws-count">15</span>
+          <span class="stat-label">State Statutes (.gov) ↗</span>
+        </a>
+        <a id="stat-chip-gpci" class="stat-chip stat-chip-link" href="#section-state-laws" title="Jump to 50 States + DC illustrative MPFS GPCI lookup">
+          <span class="stat-value stat-value-sm">50 States + DC</span>
+          <span class="stat-label">GPCI Regional Indices ↗</span>
+        </a>
+        <a id="stat-chip-bridge" class="stat-chip stat-chip-link" href="#section-bridge" title="Jump to live public Action Bridge tester">
           <span class="stat-value">6</span>
-          <span class="stat-label">Public Bridge Reads</span>
-        </div>
+          <span class="stat-label">Public Bridge Reads ↗</span>
+        </a>
       </div>
     </div>
   </header>
@@ -51,9 +55,9 @@
     </section>
 
     <section class="grid-two">
-      <article class="card">
+      <article id="section-ncci-rules" class="card">
         <h2>Curated NCCI / Bundling Code-Pair Screener (30 Rules)</h2>
-        <p class="muted">30-rule curated code-pair triage screener (CMS NCCI PTP, OPPS Packaging &amp; Status B). Screens same-day CPT pairs without per-line modifier/date adjudication (modifier-aware screening runs locally in BillShield Desk).</p>
+        <p class="muted">30-rule curated code-pair triage screener (28 CMS NCCI PTP-related edits, 1 OPPS packaging rule, 1 MPFS Status B rule). Screens same-day CPT pairs without per-line modifier/date adjudication (modifier-aware screening runs locally in BillShield Desk).</p>
         <form id="ncci-checker-form" class="inline-form">
           <label for="ncci-codes-input">Same-day CPT codes (comma or space separated)</label>
           <div class="input-row">
@@ -62,11 +66,29 @@
           </div>
         </form>
         <pre id="ncci-result" class="oracle-result" aria-live="polite">Click "Check NCCI" to test a same-day CPT code set.</pre>
+        <details id="ncci-catalog-disclosure" class="snippet-disclosure">
+          <summary>Browse All 30 Curated Bundling Rules &amp; CMS Citations (28 NCCI PTP · 1 OPPS · 1 Status B)</summary>
+          <div class="table-wrap compact-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Col 1</th>
+                  <th>Col 2</th>
+                  <th>Rule Type</th>
+                  <th>CCMI</th>
+                  <th>CMS Citation &amp; Rationale</th>
+                </tr>
+              </thead>
+              <tbody id="ncci-catalog-body"></tbody>
+            </table>
+          </div>
+        </details>
       </article>
 
-      <article class="card">
-        <h2>State GPCI &amp; Medical-Debt Statutory Lookup</h2>
-        <p class="muted">Peer-only authoritative state calibration: CMS GPCI multiplier plus state charity-care, credit-reporting-ban, and surprise-billing laws.</p>
+      <article id="section-state-laws" class="card">
+        <h2>50 States + DC GPCI &amp; 15-State Medical-Debt Statutes</h2>
+        <p class="muted">Peer-only state calibration: 50 States + DC illustrative MPFS composite GPCI indices plus 15-state charity-care, credit-reporting-ban, and surprise-billing statutes with primary <code>.gov</code> citations.</p>
         <form id="state-law-form" class="inline-form">
           <label for="state-law-select">Select U.S. State or D.C.</label>
           <div class="input-row">
@@ -77,6 +99,22 @@
           </div>
         </form>
         <pre id="state-law-result" class="oracle-result" aria-live="polite">Loading state statutes…</pre>
+        <details id="state-catalog-disclosure" class="snippet-disclosure">
+          <summary>Browse All 15 State Medical-Debt &amp; Charity-Care Statutes (.gov Sources)</summary>
+          <div class="table-wrap compact-wrap">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>State</th>
+                  <th>GPCI</th>
+                  <th>Key Protections</th>
+                  <th>Official Source</th>
+                </tr>
+              </thead>
+              <tbody id="state-catalog-body"></tbody>
+            </table>
+          </div>
+        </details>
       </article>
     </section>
 
@@ -97,7 +135,7 @@
         <pre id="receipt-verify-result" class="oracle-result" aria-live="polite">Waiting for a BillShield dispute-packet.json receipt.</pre>
       </article>
 
-      <article class="card">
+      <article id="section-bridge" class="card">
         <div class="section-head" style="margin-bottom:6px">
           <h2>Public Action Bridge &amp; 5-Line Connect</h2>
           <span class="bridge-origin-pill">callerOrigins: ["*"] · 6 Read-Only Actions</span>
@@ -132,7 +170,7 @@
       </article>
     </section>
 
-    <section class="card">
+    <section id="section-cpt-table" class="card">
       <div class="section-head">
         <div>
           <h2>CMS Medicare CPT/HCPCS Reference Table (178 Codes)</h2>
@@ -158,10 +196,11 @@
             <tr>
               <th>Code</th>
               <th>Category</th>
-              <th>Official Procedure Description</th>
+              <th>Procedure Description</th>
               <th>National CMS Ref</th>
               <th>Illustrative Regional Ref</th>
               <th>Typical Commercial</th>
+              <th>CMS Source</th>
             </tr>
           </thead>
           <tbody id="cpt-table-body"></tbody>

@@ -3,7 +3,7 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "BillShield Desk + FeeBench Oracle — Privacy-first Open Agentic Web medical bill auditor & public 160+ CMS/GPCI/NCCI/State-Law verification peer (MVP Profile 0.3).",
+  "description": "BillShield Desk + FeeBench Oracle — Privacy-first Open Agentic Web medical bill auditor & public 178 CMS / 50 States + DC GPCI / 30 Bundling Rules / 15-State Law verification peer (MVP Profile 0.3).",
   "scripts": {
     "sync:core": "node scripts/sync_core.mjs",
     "check:core": "node scripts/sync_core.mjs --check",

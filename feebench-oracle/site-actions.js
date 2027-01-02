@@ -16,7 +16,7 @@ class SiteActions {
   static getCatalogAction() {
     return {
       name: "get_oracle_catalog",
-      description: "Read the FeeBench Oracle metadata: 160+ CMS CPT/HCPCS code count, 30 NCCI rules, 50-state GPCI coverage, 15 supported state statute summaries, primary .gov sources, and current filter. Changes nothing.",
+      description: "Read the FeeBench Oracle metadata: 178 CMS CPT/HCPCS code count, 30 curated bundling rules, 50 States + DC illustrative MPFS GPCI coverage, 15 supported state statute summaries, primary .gov sources, and current filter. Changes nothing.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => App.page.getState(),
@@ -26,7 +26,7 @@ class SiteActions {
   static lookupBenchmarkAction() {
     return {
       name: "lookup_cpt_benchmark",
-      description: "Look up CMS Medicare benchmarks (160+ codes) and optionally adjust by a U.S. state's CMS GPCI geographic multiplier (e.g. CA, NY, TX). Changes nothing.",
+      description: "Look up CMS Medicare benchmarks (178 codes) and optionally adjust MPFS codes by a 50 States + DC illustrative GPCI index (e.g. CA, NY, TX). Changes nothing.",
       effect: "read",
       inputSchema: {
         type: "object",

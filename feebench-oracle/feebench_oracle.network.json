@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Look up 160+ CMS Medicare CPT/HCPCS rates with 50-state GPCI calibration, check 30 CMS NCCI bundling edits, cite federal & state medical billing laws, and verify BillShield SHA-256 receipts.",
+    "description": "Look up 178 CMS Medicare CPT/HCPCS rates with 50 States + DC illustrative MPFS GPCI indices, check 30 curated bundling rules (28 NCCI PTP, 1 OPPS, 1 Status B), cite federal & 15-state medical billing laws, and verify BillShield SHA-256 receipts.",
     "sample_queries": [
       "What are the California (CA) GPCI-adjusted CMS Medicare benchmarks for CPT 43239, 72148, and A0427?",
       "Can a hospital bill CPT 43239 and 43235 together on the same day?",
@@ -27,7 +27,7 @@
     {
       "name": "feebench_oracle_assistant",
       "function": {
-        "description": "Looks up 160+ CMS Medicare CPT/HCPCS benchmarks with 50-state GPCI adjustment, checks 30 CMS NCCI bundling edits, cites federal and 15-state medical billing protections, and verifies BillShield SHA-256 receipts.",
+        "description": "Looks up 178 CMS Medicare CPT/HCPCS benchmarks with 50 States + DC illustrative MPFS GPCI indices, checks 30 curated bundling rules, cites federal and 15-state medical billing protections, and verifies BillShield SHA-256 receipts.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -41,7 +41,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help patients and peer agentic websites verify 160+ CMS Medicare CPT/HCPCS benchmarks with 50-state GPCI multipliers, 30 CMS NCCI unbundling edits, federal No Surprises Act and IRS 501(r) rules, 15-state medical debt and charity-care statutes, and independent SHA-256 audit receipts.\n{grounding_rules}\nHow to work:\n- Always include the exact CMS source citation, state GPCI multiplier, or statutory citation returned by the tools, and note that Medicare rates are references rather than legal advice.\n- When called from another agentic website, answer concisely using the shared read-only benchmark, NCCI, federal, state, and receipt-verification tools.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help patients and peer agentic websites verify 178 CMS Medicare CPT/HCPCS benchmarks with 50 States + DC illustrative MPFS GPCI indices, 30 curated bundling rules (28 NCCI PTP, 1 OPPS, 1 Status B), federal No Surprises Act and IRS 501(r) rules, 15-state medical debt and charity-care statutes, and independent SHA-256 integrity receipts.\n{grounding_rules}\nHow to work:\n- Always include the exact CMS source citation, state GPCI multiplier, or statutory citation returned by the tools, and note that Medicare rates are references rather than legal advice.\n- When called from another agentic website, answer concisely using the shared read-only benchmark, NCCI, federal, state, and receipt-verification tools.\n{cruse_rules}\n",
       "tools": [
         "website_get_oracle_catalog",
         "website_lookup_cpt_benchmark",
