@@ -240,6 +240,7 @@ export class OracleData {
       Anesthesia: { feeSchedule: "CMS Anesthesia", dataYear: 2026, calculationMethod: "national_reference_1.0x", sourceUrl: "https://www.cms.gov/medicare/payment/fee-schedules/physician" },
       StatusB: { feeSchedule: "CMS MPFS Status B", dataYear: 2026, calculationMethod: "always_bundled_0_payment", sourceUrl: "https://www.cms.gov/medicare/physician-fee-schedule/search" },
     }),
+    ncciCurationNote: "Curated 30-rule educational triage subset with curated CCMI screening indicators (0/1; core also handles 9 = N/A). Does NOT import full quarterly CMS Practitioner/Hospital PTP tables or per-edit Effective/Deletion dates.",
   });
 
   static SOURCES = Object.freeze([
@@ -346,7 +347,9 @@ export class OracleData {
     { column1: "29881", column2: "99070", ruleType: "CMS MPFS Status B (Bundled)", modifierAllowed: false, rationale: "Routine surgical trays and supplies (99070) have Medicare Status B (always bundled into primary surgery).", citation: "CMS MPFS Status Indicator B (99070)" },
   ].map((rule) => Object.freeze({
     ruleType: "CMS NCCI PTP Edit",
+    // Curated triage screening indicator (0 = no bypass, 1 = bypassable; not imported from quarterly CMS PTP tables with effective/deletion dates)
     ccmi: rule.modifierAllowed ? 1 : 0,
+    ccmiSource: "curated_triage_indicator",
     ...rule,
   })));
 

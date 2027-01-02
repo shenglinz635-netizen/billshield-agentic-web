@@ -208,7 +208,7 @@ test("NCCI PTP edits reject -76/-77 bypass modifiers (CMS prohibition) while all
   });
   assert.ok(ccmi0.findings.some((f) => f.kind === "ncci_unbundling" && f.codes.includes("80048")));
 
-  // CCMI = 1 accepts full CMS PTP-associated modifier set (e.g. global surgery -24 / anatomical -E1 / -LC)
+  // CCMI = 1 accepts full CMS PTP-associated modifier set on EITHER Column 1 OR Column 2 (e.g. -24 / -59)
   const mod24 = auditMedicalBill({
     lines: [
       { lineId: "L1", date: "2026-12-14", code: "96374", billedUsd: 400 },
@@ -218,6 +218,27 @@ test("NCCI PTP edits reject -76/-77 bypass modifiers (CMS prohibition) while all
     ncciPairs: OracleData.NCCI_PAIRS,
   });
   assert.ok(!mod24.findings.some((f) => f.kind === "ncci_unbundling"));
+
+  const col1Mod59 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "96374", modifier: "59", billedUsd: 400 },
+      { lineId: "L2", date: "2026-12-14", code: "96360", billedUsd: 250 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  assert.ok(!col1Mod59.findings.some((f) => f.kind === "ncci_unbundling"));
+
+  // CCMI = 9 (CMS N/A / deleted edit) must be ignored
+  const ccmi9 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "80053", billedUsd: 265 },
+      { lineId: "L2", date: "2026-12-14", code: "80048", billedUsd: 195 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: [{ column1: "80053", column2: "80048", ccmi: 9, modifierAllowed: false, rationale: "Deleted edit", citation: "Test" }],
+  });
+  assert.ok(!ccmi9.findings.some((f) => f.kind === "ncci_unbundling"));
 });
 
 test("Federal NSA separates air ambulance (42 U.S.C. 300gg-112) from ground ambulance exclusion", () => {

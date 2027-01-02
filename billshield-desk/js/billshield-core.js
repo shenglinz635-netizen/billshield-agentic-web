@@ -534,11 +534,15 @@ export function auditMedicalBill({ lines, benchmarks, ncciPairs, context = {}, p
       const c1 = codeIndex.get(pair.column1);
       const c2 = codeIndex.get(pair.column2);
       if (c1 && c2) {
+        const ccmi = pair.ccmi !== undefined ? pair.ccmi : (pair.modifierAllowed ? 1 : 0);
+        // CMS CCMI = 9 indicates N/A (typically deleted edit where effective date == deletion date)
+        if (ccmi === 9) continue;
+        const c1HasValidMod = c1.some((l) => NCCI_PTP_BYPASS_MODIFIERS.includes(l.modifier));
         for (const item of c2) {
-          // CMS NCCI Policy Manual Ch. I: bypass requires CCMI = 1 AND a valid NCCI PTP-associated modifier (-76/-77 excluded).
-          // Triage screener only — clinical documentation and Column 1 vs 2 modifier placement still require coder review.
-          const ccmi = pair.ccmi !== undefined ? pair.ccmi : (pair.modifierAllowed ? 1 : 0);
-          const bypassed = ccmi === 1 && NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier);
+          // CMS Medicare Claims Processing Manual / NCCI Policy Manual Ch. I:
+          // When CCMI = 1, a valid NCCI PTP-associated modifier may be appended to EITHER Column 1 OR Column 2
+          // (-76/-77 excluded). Triage screening only: paired anatomic/clinical-context rules still require coder review.
+          const bypassed = ccmi === 1 && (c1HasValidMod || NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier));
           if (!bypassed) {
             if (!flaggedForRemoval.has(item.lineId)) {
               unbundlingSavingsUsd += item.billedUsd;
