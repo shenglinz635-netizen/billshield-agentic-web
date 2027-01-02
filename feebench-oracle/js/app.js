@@ -262,7 +262,7 @@ export class App {
       return;
     }
     out.textContent = [
-      `${res.stateName} (${res.stateCode}) · CMS GPCI Composite Multiplier: ${res.gpciMultiplier}x`,
+      `${res.stateName} (${res.stateCode}) · Illustrative State Composite Regional Estimate (MPFS only): ${res.illustrativeCompositeGpciEstimate}x`,
       `Charity Care / Financial Assistance: ${res.statutes.charityCareCap}`,
       `Medical Debt Credit Reporting: ${res.statutes.creditReportingBan}`,
       `Surprise Billing: ${res.statutes.surpriseBillingNote}`,

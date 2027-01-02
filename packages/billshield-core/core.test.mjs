@@ -196,6 +196,28 @@ test("NCCI PTP edits reject -76/-77 bypass modifiers (CMS prohibition) while all
     ncciPairs: OracleData.NCCI_PAIRS,
   });
   assert.ok(!mod59.findings.some((f) => f.kind === "ncci_unbundling"));
+
+  // CCMI = 0 pair (80053 / 80048) MUST NOT be bypassed even with -59 or anatomical modifiers
+  const ccmi0 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "80053", billedUsd: 265 },
+      { lineId: "L2", date: "2026-12-14", code: "80048", modifier: "59", billedUsd: 195 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  assert.ok(ccmi0.findings.some((f) => f.kind === "ncci_unbundling" && f.codes.includes("80048")));
+
+  // CCMI = 1 accepts full CMS PTP-associated modifier set (e.g. global surgery -24 / anatomical -E1 / -LC)
+  const mod24 = auditMedicalBill({
+    lines: [
+      { lineId: "L1", date: "2026-12-14", code: "96374", billedUsd: 400 },
+      { lineId: "L2", date: "2026-12-14", code: "96360", modifier: "24", billedUsd: 250 },
+    ],
+    benchmarks: OracleData.BENCHMARKS,
+    ncciPairs: OracleData.NCCI_PAIRS,
+  });
+  assert.ok(!mod24.findings.some((f) => f.kind === "ncci_unbundling"));
 });
 
 test("Federal NSA separates air ambulance (42 U.S.C. 300gg-112) from ground ambulance exclusion", () => {

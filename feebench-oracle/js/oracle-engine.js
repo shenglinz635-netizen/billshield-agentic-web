@@ -29,6 +29,7 @@ export class OracleEngine {
       supportedStatuteStates: Object.keys(OracleData.STATE_PROTECTIONS),
       categories,
       codes,
+      provenance: OracleData.DATASET_PROVENANCE,
       sources: OracleData.SOURCES,
     };
   }
@@ -132,6 +133,7 @@ export class OracleEngine {
           column2: pair.column2,
           column2Description: OracleData.BENCHMARKS[pair.column2]?.description || pair.column2,
           ruleType: pair.ruleType || "CMS NCCI PTP Edit",
+          ccmi: pair.ccmi ?? (pair.modifierAllowed ? 1 : 0),
           modifierAllowed: pair.modifierAllowed,
           rationale: pair.rationale,
           citation: pair.citation,
@@ -193,7 +195,9 @@ export class OracleEngine {
       version: OracleData.VERSION,
       stateCode: st,
       stateName: gpci.state,
+      illustrativeCompositeGpciEstimate: gpci.gpci,
       gpciMultiplier: gpci.gpci,
+      gpciScopeNote: "Illustrative state composite regional estimate applied to MPFS entries only (not official CMS locality 3-part Work/PE/MP GPCI).",
       hasDetailedStatutes: Boolean(law),
       statutes: law || {
         charityCareCap: "Federal IRS § 501(r) governs nonprofit hospitals in this state.",

@@ -2,8 +2,11 @@
 
 **The Open Agentic Medical-Bill Auditor with Second-Origin Fail-Closed Verification**
 
-> **No BillShield backend. No raw patient PII uploads. Browser-local by design.**
-> Rather than just checking medical bills locally, **BillShield Desk + FeeBench Oracle** turns patient privacy and audit integrity into a **two-origin verifiable architecture** on the Open Agentic Web (MVP Profile 0.3). BillShield operates zero backend servers, strips direct patient identifiers locally and excludes patient name, MRN, and raw household income from LLM tools, queries an independent public oracle only after a `<140`-character Consent Card, and seals **SHA-256 integrity receipts** verified **fail-closed** on Origin B for tamper detection.
+> **No BillShield-operated backend. No raw patient identity uploads. Browser-local by design.**
+> - Direct identifiers (patient name, MRN, account #, household income) stay strictly in browser RAM and are excluded from LLM tools.
+> - Free-text clinical descriptions/diagnoses are stripped before LLM tool output (`sanitizeLineForLlm()`).
+> - Necessary audit fields (CPT codes, billed amounts, service dates, facility name) may still be sent to the third-party BYOK LLM provider you configure — review your provider's data-handling policy. BillShield is an educational/triage tool and does **not** claim HIPAA-covered-entity compliance.
+> - Extended curated CMS reference rates & state laws query **FeeBench Oracle** (Origin B) only after a `<140`-character Consent Card, and sealed **SHA-256 integrity receipts** verify **fail-closed** on Origin B for tamper detection (not digital signatures or proof of original-bill authenticity).
 >
 > - **Origin A — BillShield Desk (Patient Audit Workbench + 2-Agent Co-Pilot):** https://billshield-desk-shenglin.pages.dev/
 > - **Origin B — FeeBench Oracle (Reusable Public CMS/NCCI/State Law Peer & Fail-Closed Verifier):** https://feebench-oracle-shenglin.pages.dev/

@@ -222,11 +222,25 @@ for (const [code, category, description, medicareUsd, typicalCommercialUsd, sour
 }
 
 export class OracleData {
-  static VERSION = "2026.5-cms-extended";
+  static VERSION = "2026.5-cms-curated";
 
   static PUBLISHED_DATE = "2026-12-01";
 
-  static DISCLAIMER = "National CMS Medicare MPFS/OPPS/CLFS/AFS reference estimates adjusted by CMS state GPCI composite multipliers. Local facility contracts and insurer fee schedules vary. Informational billing audit tool, not legal or medical advice.";
+  static DISCLAIMER = "Curated national CMS fee-schedule reference estimates (2026 baseline, educational triage only — not official CMS locality payment amounts). An illustrative state composite regional multiplier is applied to selected MPFS entries only; CLFS, OPPS, AFS, Anesthesia, ASP, and Status B remain at national reference values. Not legal or medical advice.";
+
+  static DATASET_PROVENANCE = Object.freeze({
+    dataYear: 2026,
+    curationStatus: "Curated educational reference baseline (not verbatim CMS locality payment tables; CMS 2027 PFS files PFREV27A / RVU27A are published separately on cms.gov).",
+    effectivePeriod: "2026 reference baseline (snapshot 2026-12-01)",
+    schedules: Object.freeze({
+      MPFS: { feeSchedule: "CMS MPFS", dataYear: 2026, calculationMethod: "illustrative_state_composite_only", sourceUrl: "https://www.cms.gov/medicare/physician-fee-schedule/search" },
+      CLFS: { feeSchedule: "CMS CLFS", dataYear: 2026, calculationMethod: "national_uniform_1.0x", sourceUrl: "https://www.cms.gov/medicare/payment/fee-schedules/clinical-laboratory-fee-schedule-clfs" },
+      OPPS: { feeSchedule: "CMS OPPS", dataYear: 2026, calculationMethod: "national_reference_1.0x", sourceUrl: "https://www.cms.gov/medicare/payment/prospective-payment-systems/hospital-outpatient" },
+      AFS: { feeSchedule: "CMS AFS", dataYear: 2026, calculationMethod: "national_reference_1.0x", sourceUrl: "https://www.cms.gov/medicare/payment/fee-schedules/ambulance" },
+      Anesthesia: { feeSchedule: "CMS Anesthesia", dataYear: 2026, calculationMethod: "national_reference_1.0x", sourceUrl: "https://www.cms.gov/medicare/payment/fee-schedules/physician" },
+      StatusB: { feeSchedule: "CMS MPFS Status B", dataYear: 2026, calculationMethod: "always_bundled_0_payment", sourceUrl: "https://www.cms.gov/medicare/physician-fee-schedule/search" },
+    }),
+  });
 
   static SOURCES = Object.freeze([
     { id: "cms-mpfs", title: "CMS Medicare Physician Fee Schedule (MPFS) & GPCI", url: "https://www.cms.gov/medicare/physician-fee-schedule/search" },
@@ -330,7 +344,11 @@ export class OracleData {
     { column1: "99285", column2: "36415", ruleType: "CMS OPPS Packaging", modifierAllowed: true, rationale: "Routine hospital ED venipuncture (36415) is packaged into ED facility services unless documented as an independent lab draw.", citation: "CMS OPPS Packaging Rules (36415)" },
     { column1: "96374", column2: "96360", ruleType: "CMS NCCI PTP Edit", modifierAllowed: true, rationale: "Concurrent IV hydration (96360) cannot be billed separately with initial IV push (96374) unless separate start/stop times exceed 31 minutes.", citation: "CMS NCCI PTP 96374 / 96360" },
     { column1: "29881", column2: "99070", ruleType: "CMS MPFS Status B (Bundled)", modifierAllowed: false, rationale: "Routine surgical trays and supplies (99070) have Medicare Status B (always bundled into primary surgery).", citation: "CMS MPFS Status Indicator B (99070)" },
-  ]);
+  ].map((rule) => Object.freeze({
+    ruleType: "CMS NCCI PTP Edit",
+    ccmi: rule.modifierAllowed ? 1 : 0,
+    ...rule,
+  })));
 
   static FEDERAL_CLAUSES = Object.freeze({
     nsa_emergency: {

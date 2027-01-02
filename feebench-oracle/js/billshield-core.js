@@ -21,10 +21,21 @@ export const HHS_FPL_2026 = Object.freeze({
 export const REPEAT_MODIFIERS = Object.freeze(["59", "76", "77", "91", "XE", "XP", "XS", "XU", "LT", "RT"]);
 
 /**
- * Valid NCCI PTP-associated bypass modifiers (CMS NCCI Policy Manual Ch. I).
- * Modifiers -76 and -77 are explicitly excluded: CMS prohibits using them to bypass PTP bundling edits.
+ * CMS NCCI Policy Manual Ch. I PTP-associated modifiers eligible when a pair's CCMI = 1.
+ * Includes distinct-service (59, XE/XP/XS/XU, 25, 27, 91), global-surgery (24, 57, 58, 78, 79),
+ * and anatomic-site (E1-E4, FA, F1-F9, TA, T1-T9, LT, RT, LC, LD, LM, RC, RI) modifiers.
+ * Modifiers -76 and -77 are explicitly excluded (prohibited by CMS for NCCI PTP bypass).
+ * Note: Triage screening only — verifying modifier placement (Column 1 vs 2) and clinical
+ * documentation still requires full billing-coder review.
  */
-export const NCCI_PTP_BYPASS_MODIFIERS = Object.freeze(["59", "25", "91", "XE", "XP", "XS", "XU", "LT", "RT"]);
+export const NCCI_PTP_BYPASS_MODIFIERS = Object.freeze([
+  "24", "25", "27", "57", "58", "59", "78", "79", "91",
+  "E1", "E2", "E3", "E4",
+  "FA", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9",
+  "TA", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9",
+  "LT", "RT", "LC", "LD", "LM", "RC", "RI",
+  "XE", "XP", "XS", "XU",
+]);
 
 /**
  * Canonical JSON stringification with recursively sorted keys for deterministic SHA-256 digests.
@@ -524,8 +535,10 @@ export function auditMedicalBill({ lines, benchmarks, ncciPairs, context = {}, p
       const c2 = codeIndex.get(pair.column2);
       if (c1 && c2) {
         for (const item of c2) {
-          // CMS NCCI Policy Manual Ch. I: -76/-77 are NOT valid NCCI PTP bypass modifiers
-          const bypassed = pair.modifierAllowed && NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier);
+          // CMS NCCI Policy Manual Ch. I: bypass requires CCMI = 1 AND a valid NCCI PTP-associated modifier (-76/-77 excluded).
+          // Triage screener only — clinical documentation and Column 1 vs 2 modifier placement still require coder review.
+          const ccmi = pair.ccmi !== undefined ? pair.ccmi : (pair.modifierAllowed ? 1 : 0);
+          const bypassed = ccmi === 1 && NCCI_PTP_BYPASS_MODIFIERS.includes(item.modifier);
           if (!bypassed) {
             if (!flaggedForRemoval.has(item.lineId)) {
               unbundlingSavingsUsd += item.billedUsd;
